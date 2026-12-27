@@ -70,6 +70,8 @@ class FailureCodeTest {
             always("not 3") { this != 3 }
         }
         assertEquals(listOf("INCOMPLETE", "RULE_BROKEN"), found.map { it.lines().first() })
+        val incomplete = assertFailsWith<SpecError> { spec(0) { action("add") { this + 1 } }.check(maxStates = 10) }
+        assertTrue(incomplete.message!!.endsWith("\n\nstates: 10"))
         assertEquals(10, spec(0) { action("add", { this < 9 }) { this + 1 }; mayStop { this == 9 } }.check(maxStates = 10).states)
     }
 
@@ -82,6 +84,23 @@ class FailureCodeTest {
         assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; always("rule") { flags.add("on") } })
         assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; canReach("goal") { flags.add("on") } })
         assertEquals(listOf("NOT_REPEATABLE", "in: mayStop changes the state in place"), check { mayStop { flags.add("on") } })
+    }
+
+    @Test
+    fun detectsChangesThatKeepTheHash() {
+        val changed = listOf("NOT_REPEATABLE", "in: a condition or action changes the state in place")
+        assertEquals(changed, problem(initial = Ids()) { action("use 0", { 0 !in used }) { apply { used += 0 } }; mayStop { true } }.take(2))
+        assertEquals(changed, problem(initial = Ids()) { action("use 0", { 0 !in used }) { used += 0; Ids(used.toMutableSet()) }; mayStop { true } }.take(2))
+        assertEquals(changed, problem(initial = Ids()) { always("rule") { used.add(0) || true }; mayStop { true } }.take(2))
+    }
+
+    @Test
+    fun rejectsSpecCallsInsideActions() {
+        val found = problem(initial = 0) {
+            val builder = this
+            action("go") { builder.mayStop { true }; this }
+        }
+        assertEquals(listOf("THREW", "in: go"), found.take(2))
     }
 
     @Test
@@ -114,5 +133,7 @@ class FailureCodeTest {
 }
 
 private data class Flags(val flags: MutableSet<String> = mutableSetOf())
+
+private data class Ids(val used: MutableSet<Int> = mutableSetOf())
 
 private class NoEquals
