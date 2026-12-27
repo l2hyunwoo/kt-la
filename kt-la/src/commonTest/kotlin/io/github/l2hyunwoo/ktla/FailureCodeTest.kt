@@ -1,0 +1,118 @@
+package io.github.l2hyunwoo.ktla
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class FailureCodeTest {
+    private fun <S : Any> problems(maxStates: Int = 1_000, initial: S, build: SpecBuilder<S>.() -> Unit): List<String> {
+        val blocks = assertFailsWith<SpecError> { spec(initial, build = build).check(maxStates) }.message!!.split("\n\n")
+        assertTrue(blocks.last().startsWith("states: "))
+        return blocks.dropLast(1).onEach { assertTrue("\ndo: " in it, it) }
+    }
+
+    private fun <S : Any> problem(maxStates: Int = 1_000, initial: S, build: SpecBuilder<S>.() -> Unit): List<String> =
+        problems(maxStates, initial, build).single().substringBefore("\ndo: ").lines()
+
+    @Test
+    fun reportsEveryBrokenRuleAndTheStuckState() {
+        val found = problems(initial = 0) {
+            action("add", { this < 2 }) { this + 1 }
+            always("not 1") { this != 1 }
+            always("not 2") { this != 2 }
+        }
+        assertEquals(
+            listOf(
+                "RULE_BROKEN\nrule: not 1\norder:\n  start: 0\n  1. add: 1",
+                "RULE_BROKEN\nrule: not 2\norder:\n  start: 0\n  1. add: 1\n  2. add: 2",
+                "STUCK\norder:\n  start: 0\n  1. add: 1\n  2. add: 2",
+            ),
+            found.map { it.substringBefore("\ndo: ") },
+        )
+    }
+
+    @Test
+    fun anyMayStopAllowsTheEnd() {
+        val checked = spec(0) {
+            action("add", { this == 0 }) { 1 }
+            mayStop { this == 1 }
+            mayStop { this == 2 }
+        }.check()
+        assertEquals(2, checked.states)
+    }
+
+    @Test
+    fun checksEveryInitialState() {
+        val found = assertFailsWith<SpecError> {
+            spec(0, 5) {
+                action("stay") { this }
+                always("below 5") { this < 5 }
+            }.check()
+        }
+        assertTrue("order:\n  start: 5\n" in found.message!!)
+    }
+
+    @Test
+    fun reportsStatesNeverReachedAndActionsThatNeverHappen() {
+        val found = problems(initial = 0) {
+            action("stay") { this }
+            action("jump", { this == 5 }) { 6 }
+            canReach("six") { this == 6 }
+        }
+        assertEquals(listOf("NOT_REACHED\nstate: six", "NEVER_HAPPENS\naction: jump"), found.map { it.substringBefore("\ndo: ") })
+    }
+
+    @Test
+    fun stopsAtMaxStatesAndKeepsEarlierProblems() {
+        val found = problems(maxStates = 10, initial = 0) {
+            action("add") { this + 1 }
+            always("not 3") { this != 3 }
+        }
+        assertEquals(listOf("INCOMPLETE", "RULE_BROKEN"), found.map { it.lines().first() })
+        assertEquals(10, spec(0) { action("add", { this < 9 }) { this + 1 }; mayStop { this == 9 } }.check(maxStates = 10).states)
+    }
+
+    @Test
+    fun detectsStatesChangedInPlace() {
+        fun check(build: SpecBuilder<Flags>.() -> Unit) = problem(initial = Flags(), build = build).take(2)
+        assertEquals(listOf("NOT_REPEATABLE", "in: add changes the state in place"), check { action("add") { apply { flags += "on" } } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: toggle changes the state in place"), check { action("toggle") { apply { if (!flags.add("on")) flags.remove("on") } } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: enabled changes the state in place"), check { action("open", { flags.add("on"); true }) { this } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; always("rule") { flags.add("on") } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; canReach("goal") { flags.add("on") } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: mayStop changes the state in place"), check { mayStop { flags.add("on") } })
+    }
+
+    @Test
+    fun detectsResultsThatDiffer() {
+        var calls = 0
+        val changing = listOf("NOT_REPEATABLE", "in: go gives a different result each time")
+        assertEquals(changing, problem(initial = 0) { action("go", { calls++ > 0 }) { 1 } }.take(2))
+        assertEquals(changing, problem(initial = NoEquals()) { action("go") { NoEquals() } }.take(2))
+    }
+
+    @Test
+    fun namesTheCodeThatThrew() {
+        fun check(build: SpecBuilder<Int>.() -> Unit) = problem(initial = 0, build = build).take(2)
+        assertEquals(listOf("THREW", "in: go"), check { action("go") { error("no") } })
+        assertEquals(listOf("THREW", "in: go"), check { action("go", { error("no") }) { this } })
+        assertEquals(listOf("THREW", "in: go"), check { action("go") { TODO() } })
+        assertEquals(listOf("THREW", "in: rule"), check { always("rule") { error("no") } })
+        assertEquals(listOf("THREW", "in: goal"), check { canReach("goal") { error("no") } })
+        assertEquals(listOf("THREW", "in: mayStop"), check { mayStop { error("no") } })
+    }
+
+    @Test
+    fun rejectsDuplicateAndBlankNames() {
+        fun check(build: SpecBuilder<Int>.() -> Unit) = problem(initial = 0, build = build)
+        assertEquals(listOf("BAD_SPEC", "duplicate or blank action: 'go'"), check { action("go") { 0 }; action("go") { 1 } })
+        assertEquals(listOf("BAD_SPEC", "duplicate or blank action: ' '"), check { action(" ") { 0 } })
+        assertEquals(listOf("BAD_SPEC", "duplicate or blank always: 'rule'"), check { always("rule") { true }; always("rule") { false } })
+        assertEquals(listOf("BAD_SPEC", "duplicate or blank canReach: 'goal'"), check { canReach("goal") { true }; canReach("goal") { false } })
+    }
+}
+
+private data class Flags(val flags: MutableSet<String> = mutableSetOf())
+
+private class NoEquals

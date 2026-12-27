@@ -1,0 +1,16 @@
+package io.github.l2hyunwoo.ktla
+
+internal enum class Code(val nextStep: String) {
+    RULE_BROKEN("Show the order to the user. Change the actions, or ask the user whether the rule is right. Do not weaken the rule alone."),
+    STUCK("Ask the user whether the flow may end here. If yes, add it to mayStop { }. If not, an action is missing."),
+    NOT_REACHED("Show the user which actions should lead there. An action is missing or its `enabled` is too strict."),
+    NEVER_HAPPENS("Fix `enabled`, or remove the action."),
+    NOT_REPEATABLE("Use immutable data classes for the state. Remove time, randomness and outside variables from the spec."),
+    THREW("Fix the action or rule so it handles this state."),
+    INCOMPLETE("Nothing is proven. Bound counters and lists in the state. Do not treat this as a pass."),
+    BAD_SPEC("Fix the names in the spec."),
+}
+
+internal class Problem(private val code: Code, private val details: String) {
+    override fun toString(): String = "$code\n$details\ndo: ${code.nextStep}"
+}
