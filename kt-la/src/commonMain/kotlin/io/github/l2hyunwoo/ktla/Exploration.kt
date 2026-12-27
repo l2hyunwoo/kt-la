@@ -8,10 +8,13 @@ internal class Exploration<S : Any>(
 ) {
     private class Visit<S>(val state: S, val parent: Visit<S>?, val action: String?) {
         val depth: Int = if (parent == null) 0 else parent.depth + 1
+        var steps: List<Step> = emptyList()
+        var after: BooleanArray = none
+        var reached: BooleanArray = none
     }
 
     private val visits = mutableListOf<Visit<S>>()
-    private val seen = hashSetOf<S>()
+    private val ids = hashMapOf<S, Int>()
     private val problems = mutableListOf<Problem>()
     private val broken = mutableSetOf<String>()
     private val reached = mutableSetOf<String>()
@@ -24,6 +27,7 @@ internal class Exploration<S : Any>(
         requireNames("action", spec.actions.map { it.name })
         requireNames("always", spec.always.map { it.name })
         requireNames("canReach", spec.canReach.map { it.name })
+        requireNames("eventually", spec.eventually.map { it.name })
 
         initial.forEach { add(it, null, null) }
         while (checked < visits.size) {
@@ -34,6 +38,7 @@ internal class Exploration<S : Any>(
 
         spec.canReach.filter { it.name !in reached }.forEach { problems += Problem(Code.NOT_REACHED, "state: ${it.name}") }
         spec.actions.filter { it.name !in happened }.forEach { problems += Problem(Code.NEVER_HAPPENS, "action: ${it.name}") }
+        checkEventually()
         if (problems.isNotEmpty()) report()
         return Checked(visits.size, transitions, visits.last().depth)
     }
@@ -60,6 +65,12 @@ internal class Exploration<S : Any>(
         spec.canReach.forEach { if (it.name !in reached && call(at, it.name) { it.holds(state) }) reached += it.name }
         requireUnchanged("always or canReach")
 
+        if (spec.eventually.isNotEmpty()) {
+            at.after = BooleanArray(spec.eventually.size) { i -> spec.eventually[i].let { call(at, it.name) { it.after(state) } } }
+            at.reached = BooleanArray(spec.eventually.size) { i -> spec.eventually[i].let { call(at, it.name) { it.reached(state) } } }
+            requireUnchanged("eventually")
+        }
+
         val possible = spec.actions.filter { call(at, it.name) { it.enabled(state) } }
         requireUnchanged("enabled")
         val next = possible.map { action ->
@@ -70,10 +81,10 @@ internal class Exploration<S : Any>(
         (possible - possibleAgain + (possibleAgain - possible)).firstOrNull()?.let { requireSame(at, it, false) }
         possible.forEachIndexed { i, action -> requireSame(at, action, next[i] == call(at, action.name) { action.next(state) }) }
 
-        possible.forEachIndexed { i, action ->
+        at.steps = possible.mapIndexed { i, action ->
             transitions++
             happened += action.name
-            add(next[i], at, action.name)
+            Step(spec.actions.indexOf(action), add(next[i], at, action.name))
         }
 
         if (possible.isEmpty() && !stuck) {
@@ -86,9 +97,40 @@ internal class Exploration<S : Any>(
         }
     }
 
-    private fun add(state: S, parent: Visit<S>?, action: String?) {
-        if (seen.add(state)) visits += Visit(state, parent, action)
+    private fun add(state: S, parent: Visit<S>?, action: String?): Int = ids.getOrPut(state) {
+        visits += Visit(state, parent, action)
+        visits.lastIndex
     }
+
+    /** Uses only the answers that [visit] stored, so it never runs a condition again. */
+    private fun checkEventually() {
+        if (spec.eventually.isEmpty()) return
+        val guaranteed = spec.actions.indices.filter { spec.actions[it].guaranteed }
+        val runs = EndlessRuns(visits.map { it.steps }, IntArray(visits.size) { visits[it].depth }, guaranteed)
+        spec.eventually.forEachIndexed { i, goal ->
+            val after = BooleanArray(visits.size) { visits[it].after[i] }
+            if (after.none { it }) {
+                problems += Problem(Code.NOT_REACHED, "goal: ${goal.name}\nstate: its `after` is never true")
+                return@forEachIndexed
+            }
+            val run = runs.find(after, BooleanArray(visits.size) { visits[it].reached[i] }) ?: return@forEachIndexed
+            problems += Problem(Code.MAY_NEVER_END, "goal: ${goal.name}\n${describe(run)}")
+        }
+    }
+
+    private fun describe(run: EndlessRun): String {
+        val start = visits[run.start]
+        val end = visits[run.path.lastOrNull()?.to ?: run.start]
+        val into = listOf(order(start)) + lines(run.path, start.depth)
+        if (run.loop.isNotEmpty()) return (into + "then: these steps can repeat forever" + lines(run.loop, start.depth + run.path.size)).joinToString("\n")
+
+        val possible = end.steps.filter { visits[it.to] !== end }.map { spec.actions[it.action].name }
+        val why = if (possible.isEmpty()) "nothing can change this state" else "none of these is guaranteed: ${possible.joinToString()}"
+        return (into + "then: it can stay here forever, $why").joinToString("\n")
+    }
+
+    private fun lines(steps: List<Step>, before: Int): List<String> =
+        steps.mapIndexed { i, step -> "  ${before + i + 1}. ${spec.actions[step.action].name}: ${visits[step.to].state}" }
 
     private fun <T> call(at: Visit<S>, name: String, block: () -> T): T =
         try {
@@ -120,3 +162,5 @@ internal class Exploration<S : Any>(
 
     private fun report(): Nothing = throw SpecError(problems.joinToString("\n\n", postfix = "\n\nstates: $checked"))
 }
+
+private val none = BooleanArray(0)

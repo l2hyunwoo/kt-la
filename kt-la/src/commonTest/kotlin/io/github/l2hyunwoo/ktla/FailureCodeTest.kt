@@ -64,6 +64,15 @@ class FailureCodeTest {
     }
 
     @Test
+    fun reportsEventuallyThatNeverStarts() {
+        val found = problem(initial = 0) {
+            action("stay") { this }
+            eventually("goal", after = { this == 5 }) { false }
+        }
+        assertEquals(listOf("NOT_REACHED", "goal: goal", "state: its `after` is never true"), found)
+    }
+
+    @Test
     fun stopsAtMaxStatesAndKeepsEarlierProblems() {
         val found = problems(maxStates = 10, initial = 0) {
             action("add") { this + 1 }
@@ -84,6 +93,9 @@ class FailureCodeTest {
         assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; always("rule") { flags.add("on") } })
         assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; canReach("goal") { flags.add("on") } })
         assertEquals(listOf("NOT_REPEATABLE", "in: mayStop changes the state in place"), check { mayStop { flags.add("on") } })
+        val inEventually = listOf("NOT_REPEATABLE", "in: eventually changes the state in place")
+        assertEquals(inEventually, check { action("stay") { this }; eventually("goal", after = { flags.add("on") }) { true } })
+        assertEquals(inEventually, check { action("stay") { this }; eventually("goal") { flags.add("on") } })
     }
 
     @Test
@@ -138,6 +150,8 @@ class FailureCodeTest {
         assertEquals(listOf("THREW", "in: rule"), check { always("rule") { error("no") } })
         assertEquals(listOf("THREW", "in: goal"), check { canReach("goal") { error("no") } })
         assertEquals(listOf("THREW", "in: mayStop"), check { mayStop { error("no") } })
+        assertEquals(listOf("THREW", "in: goal"), check { eventually("goal", after = { error("no") }) { true } })
+        assertEquals(listOf("THREW", "in: goal"), check { eventually("goal", after = { false }) { error("no") } })
     }
 
     @Test
@@ -147,6 +161,8 @@ class FailureCodeTest {
         assertEquals(listOf("BAD_SPEC", "duplicate or blank action: ' '"), check { action(" ") { 0 } })
         assertEquals(listOf("BAD_SPEC", "duplicate or blank always: 'rule'"), check { always("rule") { true }; always("rule") { false } })
         assertEquals(listOf("BAD_SPEC", "duplicate or blank canReach: 'goal'"), check { canReach("goal") { true }; canReach("goal") { false } })
+        assertEquals(listOf("BAD_SPEC", "duplicate or blank eventually: 'goal'"), check { eventually("goal") { true }; eventually("goal") { false } })
+        assertEquals(listOf("BAD_SPEC", "duplicate or blank eventually: ''"), check { eventually("") { true } })
     }
 }
 

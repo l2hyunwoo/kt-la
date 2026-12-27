@@ -21,15 +21,21 @@ public class SpecBuilder<S : Any> internal constructor() {
     internal val actions = mutableListOf<Action<S>>()
     internal val always = mutableListOf<Condition<S>>()
     internal val canReach = mutableListOf<Condition<S>>()
+    internal val eventually = mutableListOf<Goal<S>>()
     internal val mayStop = mutableListOf<S.() -> Boolean>()
     internal var closed = false
 
     private fun requireOpen() = check(!closed) { "Add to the spec only in the spec { } block, not inside its conditions or actions." }
 
-    /** Something that can happen in every state where [enabled] holds. [next] returns the state after it. */
-    public fun action(name: String, enabled: S.() -> Boolean = { true }, next: S.() -> S) {
+    /**
+     * Something that can happen in every state where [enabled] holds. [next] returns the state after it.
+     *
+     * [guaranteed] means that it certainly happens at some point if it stays possible. Only [eventually] uses it.
+     * It is your assumption about the real system, and nothing checks it.
+     */
+    public fun action(name: String, enabled: S.() -> Boolean = { true }, guaranteed: Boolean = false, next: S.() -> S) {
         requireOpen()
-        actions += Action(name, enabled, next)
+        actions += Action(name, enabled, guaranteed, next)
     }
 
     /** A rule that must hold in every reachable state. */
@@ -42,6 +48,16 @@ public class SpecBuilder<S : Any> internal constructor() {
     public fun canReach(name: String, state: S.() -> Boolean) {
         requireOpen()
         canReach += Condition(name, state)
+    }
+
+    /**
+     * Once [after] holds, [reached] must hold then or at some later point, whatever happens.
+     *
+     * Any action may stay away forever unless it is `guaranteed`.
+     */
+    public fun eventually(name: String, after: S.() -> Boolean = { true }, reached: S.() -> Boolean) {
+        requireOpen()
+        eventually += Goal(name, after, reached)
     }
 
     /** States where it is fine that nothing more can happen. Without it, every such state is a problem. */
@@ -61,6 +77,8 @@ public class Checked internal constructor(
 
 public class SpecError internal constructor(message: String) : AssertionError(message)
 
-internal class Action<S>(val name: String, val enabled: S.() -> Boolean, val next: S.() -> S)
+internal class Action<S>(val name: String, val enabled: S.() -> Boolean, val guaranteed: Boolean, val next: S.() -> S)
 
 internal class Condition<S>(val name: String, val holds: S.() -> Boolean)
+
+internal class Goal<S>(val name: String, val after: S.() -> Boolean, val reached: S.() -> Boolean)
