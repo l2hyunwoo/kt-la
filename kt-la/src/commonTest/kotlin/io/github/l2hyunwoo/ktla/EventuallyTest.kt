@@ -50,7 +50,7 @@ class EventuallyTest {
             order:
               start: Retry(phase=idle, tries=0)
               1. send: Retry(phase=sent, tries=0)
-            then: these steps can repeat forever
+            then: waiting since step 1, these steps can repeat forever
               2. error: Retry(phase=idle, tries=0)
               3. send: Retry(phase=sent, tries=0)
             """.trimIndent(),
@@ -67,7 +67,7 @@ class EventuallyTest {
             order:
               start: Retry(phase=idle, tries=0)
               1. send: Retry(phase=sent, tries=1)
-            then: it can stay here forever, none of these is guaranteed: ok, error
+            then: waiting since step 1, it can stay here forever, none of these is guaranteed: ok, error
             """.trimIndent(),
             problem(retrySpec(limit = 3, serverAnswers = false)),
         )
@@ -84,7 +84,7 @@ class EventuallyTest {
               start: Search(query=null, waiting=[], shown=null)
               1. type a: Search(query=a, waiting=[a], shown=null)
               2. type ab: Search(query=ab, waiting=[a, ab], shown=null)
-            then: it can stay here forever, none of these is guaranteed: server answers a, server answers ab
+            then: waiting since step 2, it can stay here forever, none of these is guaranteed: server answers a, server answers ab
             """.trimIndent(),
             problem(searchSpec(serverAnswers = false)),
         )
@@ -93,7 +93,7 @@ class EventuallyTest {
     @Test
     fun actionThatKeepsTheStateIsNotProgress() {
         assertEquals(
-            "MAY_NEVER_END\ngoal: ends\norder:\n  start: 0\nthen: it can stay here forever, nothing can change this state",
+            "MAY_NEVER_END\ngoal: ends\norder:\n  start: 0\nthen: waiting since the start, it can stay here forever, nothing can change this state",
             problem(0) {
                 action("wait", guaranteed = true) { this }
                 eventually("ends") { this == 1 }
@@ -119,12 +119,33 @@ class EventuallyTest {
             goal: finishes
             order:
               start: 0
-            then: these steps can repeat forever
+            then: waiting since the start, these steps can repeat forever
               1. on: 1
               2. away: 2
               3. back: 0
+              finish is guaranteed only while it stays possible, and here it does not
             """.trimIndent(),
             found,
+        )
+    }
+
+    @Test
+    fun explainsWhyAGuaranteedActionMayStayAway() {
+        val found = problem(0) {
+            action("on", { this == 0 }, guaranteed = true) { 1 }
+            action("off", { this == 1 }, guaranteed = true) { 0 }
+            action("finish", { this == 0 }, guaranteed = true) { 9 }
+            eventually("finishes") { this == 9 }
+            mayStop { this == 9 }
+        }
+        assertEquals(
+            """
+            then: waiting since the start, these steps can repeat forever
+              1. on: 1
+              2. off: 0
+              finish is guaranteed only while it stays possible, and here it does not
+            """.trimIndent(),
+            found.substringAfter("start: 0\n"),
         )
     }
 
@@ -212,7 +233,7 @@ class EventuallyTest {
               1. 0-1: 1
               2. 1-2: 2
               3. 2-3: 3
-            then: these steps can repeat forever
+            then: waiting since step 1, these steps can repeat forever
               4. 3-4: 4
               5. 4-3: 3
             """.trimIndent(),

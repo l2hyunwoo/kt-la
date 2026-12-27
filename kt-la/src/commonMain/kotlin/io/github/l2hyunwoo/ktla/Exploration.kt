@@ -160,12 +160,19 @@ internal class Exploration<S : Any>(
         val start = visits[run.start]
         val end = visits[run.path.lastOrNull()?.to ?: run.start]
         val into = listOf(order(start)) + lines(run.path, start.depth)
-        if (run.loop.isNotEmpty()) return (into + "then: these steps can repeat forever" + lines(run.loop, start.depth + run.path.size)).joinToString("\n")
-
-        val possible = end.steps.filter { visits[it.to] !== end }.map { spec.actions[it.action].name }
-        val why = if (possible.isEmpty()) "nothing can change this state" else "none of these is guaranteed: ${possible.joinToString()}"
-        return (into + "then: it can stay here forever, $why").joinToString("\n")
+        val since = if (start.depth == 0) "the start" else "step ${start.depth}"
+        if (run.loop.isEmpty()) {
+            val possible = movesFrom(end)
+            val why = if (possible.isEmpty()) "nothing can change this state" else "none of these is guaranteed: ${possible.joinToString { it.name }}"
+            return (into + "then: waiting since $since, it can stay here forever, $why").joinToString("\n")
+        }
+        val taken = run.loop.map { spec.actions[it.action] }
+        val avoided = run.loop.flatMap { movesFrom(visits[it.to]) }.distinct().filter { it.guaranteed && it !in taken }
+        return (into + "then: waiting since $since, these steps can repeat forever" + lines(run.loop, start.depth + run.path.size) +
+            avoided.map { "  ${it.name} is guaranteed only while it stays possible, and here it does not" }).joinToString("\n")
     }
+
+    private fun movesFrom(visit: Visit<S>): List<Action<S>> = visit.steps.filter { visits[it.to] !== visit }.map { spec.actions[it.action] }
 
     private fun lines(steps: List<Step>, before: Int): List<String> =
         steps.mapIndexed { i, step -> "  ${before + i + 1}. ${spec.actions[step.action].name}: ${visits[step.to].state}" }

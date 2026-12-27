@@ -53,7 +53,7 @@ public class SpecBuilder<S : Any> internal constructor() {
     /**
      * Once [after] holds, [reached] must hold then or at some later point, whatever happens.
      *
-     * Any action may stay away forever unless it is `guaranteed`.
+     * An action may stay away forever unless it is `guaranteed`, and even then if it does not stay possible.
      */
     public fun eventually(name: String, after: S.() -> Boolean = { true }, reached: S.() -> Boolean) {
         requireOpen()
