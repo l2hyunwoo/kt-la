@@ -6,7 +6,7 @@ internal enum class Code(val nextStep: String) {
     NOT_REACHED("Show the user which actions should lead there. An action is missing or its `enabled` is too strict."),
     NEVER_HAPPENS("Fix `enabled`, or remove the action."),
     MAY_NEVER_END("Ask the user which actions are certain to happen and mark only those guaranteed. Otherwise add the missing action."),
-    NOT_REPEATABLE("Use immutable data classes for the state. Remove time, randomness and outside variables from the spec."),
+    NOT_REPEATABLE("Use immutable data classes for the state. Remove time, randomness, outside variables and the order of a Set or Map from the spec."),
     THREW("Fix the action or rule so it handles this state."),
     INCOMPLETE("Nothing is proven. Bound counters and lists in the state. Do not treat this as a pass."),
     BAD_SPEC("Fix the names in the spec."),

@@ -142,6 +142,38 @@ class FailureCodeTest {
     }
 
     @Test
+    fun detectsResultsThatDependOnTheOrderOfASet() {
+        fun check(build: SpecBuilder<Set<String>>.() -> Unit) = problem(initial = emptySet<String>()) {
+            for (x in listOf("a", "b")) action("add $x", { x !in this && size < 2 }) { this + x }
+            mayStop { size >= 2 }
+            build()
+        }.take(8)
+        fun differs(name: String) = listOf(
+            "NOT_REPEATABLE", "in: $name gives different results for equal states", "state: [a, b]", "state: [b, a]",
+            "order:", "  start: []", "  1. add b: [b]", "  2. add a: [b, a]",
+        )
+        assertEquals(differs("take"), check { action("take", { size == 2 }) { setOf(first(), "x", "y") } })
+        assertEquals(differs("take"), check { action("take", { size == 2 && first() == "b" }) { this } })
+        assertEquals(differs("rule"), check { always("rule") { size < 2 || first() == "a" } })
+        assertEquals(differs("goal"), check { canReach("goal") { size == 2 && first() == "a" } })
+        assertEquals(differs("goal"), check { eventually("goal", after = { size == 2 && first() == "b" }) { false } })
+        assertEquals(differs("goal"), check { eventually("goal") { size == 2 && first() == "b" } })
+        assertEquals(differs("mayStop"), problem(initial = emptySet<String>()) {
+            for (x in listOf("a", "b")) action("add $x", { x !in this }) { this + x }
+            mayStop { size == 2 && first() == "a" }
+        }.take(8))
+    }
+
+    @Test
+    fun acceptsSetsBuiltInAnyOrder() {
+        val checked = spec(emptySet<String>()) {
+            for (x in listOf("a", "b", "c")) action("add $x", { x !in this }) { this + x }
+            mayStop { size == 3 }
+        }.check()
+        assertEquals("PASSED: all 8 states, 12 transitions, depth 3", checked.toString())
+    }
+
+    @Test
     fun namesTheCodeThatThrew() {
         fun check(build: SpecBuilder<Int>.() -> Unit) = problem(initial = 0, build = build).take(2)
         assertEquals(listOf("THREW", "in: go"), check { action("go") { error("no") } })

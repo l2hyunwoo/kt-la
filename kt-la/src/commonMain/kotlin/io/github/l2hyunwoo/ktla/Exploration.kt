@@ -6,15 +6,22 @@ internal class Exploration<S : Any>(
     private val spec: SpecBuilder<S>,
     private val maxStates: Int,
 ) {
-    private class Visit<S>(val state: S, val parent: Visit<S>?, val action: String?) {
+    private class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val action: String?) {
+        /** What the state prints when it is found. Cleared after the visit, because the text of every state takes a lot of memory. */
+        var text: String? = text
+        val textHash: Int = text.hashCode()
         val depth: Int = if (parent == null) 0 else parent.depth + 1
         var steps: List<Step> = emptyList()
         var after: BooleanArray = none
         var reached: BooleanArray = none
     }
 
+    /** A way to reach a state that equals the one at [known] but prints differently, such as a Set in another order. */
+    private class Lookalike<S>(val visit: Visit<S>, val known: Int)
+
     private val visits = mutableListOf<Visit<S>>()
     private val ids = hashMapOf<S, Int>()
+    private val lookalikes = mutableListOf<Lookalike<S>>()
     private val problems = mutableListOf<Problem>()
     private val broken = mutableSetOf<String>()
     private val reached = mutableSetOf<String>()
@@ -36,6 +43,7 @@ internal class Exploration<S : Any>(
             checked++
         }
 
+        lookalikes.distinctBy { it.known to it.visit.text }.forEach(::requireSameBehavior)
         spec.canReach.filter { it.name !in reached }.forEach { problems += Problem(Code.NOT_REACHED, "state: ${it.name}") }
         spec.actions.filter { it.name !in happened }.forEach { problems += Problem(Code.NEVER_HAPPENS, "action: ${it.name}") }
         checkEventually()
@@ -50,7 +58,8 @@ internal class Exploration<S : Any>(
     private fun visit(at: Visit<S>) {
         val state = at.state
         val hash = state.hashCode()
-        val text = state.toString()
+        val text = at.text
+        at.text = null
         // Different contents can share a hash: adding 0 to a HashSet keeps it.
         fun requireUnchanged(name: String) {
             if (state.hashCode() != hash || state.toString() != text) stop(Code.NOT_REPEATABLE, "in: $name changes the state in place\n${order(at)}")
@@ -97,9 +106,38 @@ internal class Exploration<S : Any>(
         }
     }
 
-    private fun add(state: S, parent: Visit<S>?, action: String?): Int = ids.getOrPut(state) {
-        visits += Visit(state, parent, action)
-        visits.lastIndex
+    private fun add(state: S, parent: Visit<S>?, action: String?): Int {
+        val known = ids[state]
+        if (known != null && state === visits[known].state) return known
+        val visit = Visit(state, state.toString(), parent, action)
+        if (known != null) {
+            if (visit.textHash != visits[known].textHash) lookalikes += Lookalike(visit, known)
+            return known
+        }
+        ids[state] = visits.size
+        visits += visit
+        return visits.lastIndex
+    }
+
+    /** Only the first of several equal states is explored, so the others must not lead anywhere else. */
+    private fun requireSameBehavior(lookalike: Lookalike<S>) {
+        val first = visits[lookalike.known]
+        val other = lookalike.visit
+        fun <T> compare(name: String, block: S.() -> T): T {
+            val result = call(other, name) { other.state.block() }
+            if (result != call(first, name) { first.state.block() }) {
+                stop(Code.NOT_REPEATABLE, "in: $name gives different results for equal states\nstate: ${first.state}\nstate: ${other.state}\n${order(other)}")
+            }
+            return result
+        }
+        (spec.always + spec.canReach).forEach { compare(it.name, it.holds) }
+        spec.eventually.forEach {
+            compare(it.name, it.after)
+            compare(it.name, it.reached)
+        }
+        val possible = spec.actions.filter { compare(it.name, it.enabled) }
+        possible.forEach { compare(it.name, it.next) }
+        if (possible.isEmpty()) compare("mayStop") { spec.mayStop.any { it(this) } }
     }
 
     /** Uses only the answers that [visit] stored, so it never runs a condition again. */
