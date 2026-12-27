@@ -88,10 +88,28 @@ class FailureCodeTest {
 
     @Test
     fun detectsChangesThatKeepTheHash() {
-        val changed = listOf("NOT_REPEATABLE", "in: a condition or action changes the state in place")
-        assertEquals(changed, problem(initial = Ids()) { action("use 0", { 0 !in used }) { apply { used += 0 } }; mayStop { true } }.take(2))
-        assertEquals(changed, problem(initial = Ids()) { action("use 0", { 0 !in used }) { used += 0; Ids(used.toMutableSet()) }; mayStop { true } }.take(2))
-        assertEquals(changed, problem(initial = Ids()) { always("rule") { used.add(0) || true }; mayStop { true } }.take(2))
+        fun Ids.toggle() = apply { if (!used.add(0)) used.remove(0) }
+        fun check(build: SpecBuilder<Ids>.() -> Unit) = problem(initial = Ids(), build = build).take(2)
+        assertEquals(listOf("NOT_REPEATABLE", "in: use 0 changes the state in place"), check { action("use 0") { apply { used += 0 } } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: use 0 changes the state in place"), check { action("use 0") { used += 0; Ids(used.toMutableSet()) } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: toggle changes the state in place"), check { action("toggle") { toggle() } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: enabled changes the state in place"), check { action("toggle", { toggle(); true }) { this } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; always("rule") { toggle(); true } })
+    }
+
+    @Test
+    fun detectsChangesThatToStringDoesNotShow() {
+        val found = problem(initial = Hidden(0)) { action("add") { apply { value++ } } }
+        assertEquals(listOf("NOT_REPEATABLE", "in: add changes the state in place"), found.take(2))
+    }
+
+    @Test
+    fun keepsEarlierProblemsWhenItStops() {
+        val found = problems(initial = 0) {
+            action("go", { this < 2 }) { if (this == 1) error("no") else this + 1 }
+            always("not 0") { this != 0 }
+        }
+        assertEquals(listOf("THREW", "RULE_BROKEN"), found.map { it.lines().first() })
     }
 
     @Test
@@ -137,3 +155,9 @@ private data class Flags(val flags: MutableSet<String> = mutableSetOf())
 private data class Ids(val used: MutableSet<Int> = mutableSetOf())
 
 private class NoEquals
+
+private class Hidden(var value: Int) {
+    override fun equals(other: Any?) = other is Hidden && other.value == value
+    override fun hashCode() = value
+    override fun toString() = "Hidden"
+}

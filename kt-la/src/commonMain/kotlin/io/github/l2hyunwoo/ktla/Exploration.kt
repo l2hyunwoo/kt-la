@@ -38,13 +38,17 @@ internal class Exploration<S : Any>(
         return Checked(visits.size, transitions, visits.last().depth)
     }
 
+    /**
+     * Runs every condition and action once and compares the state after each group, then runs them again to compare results.
+     * Repeating a call before the comparison would hide a change that the second call undoes.
+     */
     private fun visit(at: Visit<S>) {
         val state = at.state
         val hash = state.hashCode()
         val text = state.toString()
-        // Hashing a state costs more than a typical rule, so conditions are checked as a group.
+        // Different contents can share a hash: adding 0 to a HashSet keeps it.
         fun requireUnchanged(name: String) {
-            if (state.hashCode() != hash) stop(Code.NOT_REPEATABLE, "in: $name changes the state in place\n${order(at)}")
+            if (state.hashCode() != hash || state.toString() != text) stop(Code.NOT_REPEATABLE, "in: $name changes the state in place\n${order(at)}")
         }
 
         spec.always.forEach { rule ->
@@ -56,18 +60,20 @@ internal class Exploration<S : Any>(
         spec.canReach.forEach { if (it.name !in reached && call(at, it.name) { it.holds(state) }) reached += it.name }
         requireUnchanged("always or canReach")
 
-        val possible = spec.actions.filter { action ->
-            repeatable(at, action.name, call(at, action.name) { action.enabled(state) }) { action.enabled(state) }
-        }
+        val possible = spec.actions.filter { call(at, it.name) { it.enabled(state) } }
         requireUnchanged("enabled")
+        val next = possible.map { action ->
+            call(at, action.name) { action.next(state) }.also { requireUnchanged(action.name) }
+        }
 
-        possible.forEach { action ->
-            val next = call(at, action.name) { action.next(state) }
-            requireUnchanged(action.name)
-            repeatable(at, action.name, next) { action.next(state) }
+        val possibleAgain = spec.actions.filter { call(at, it.name) { it.enabled(state) } }
+        (possible - possibleAgain + (possibleAgain - possible)).firstOrNull()?.let { requireSame(at, it, false) }
+        possible.forEachIndexed { i, action -> requireSame(at, action, next[i] == call(at, action.name) { action.next(state) }) }
+
+        possible.forEachIndexed { i, action ->
             transitions++
             happened += action.name
-            add(next, at, action.name)
+            add(next[i], at, action.name)
         }
 
         if (possible.isEmpty() && !stuck) {
@@ -78,8 +84,6 @@ internal class Exploration<S : Any>(
                 problems += Problem(Code.STUCK, order(at))
             }
         }
-        // Different contents can share a hash: adding 0 to a HashSet keeps it.
-        if (state.toString() != text) stop(Code.NOT_REPEATABLE, "in: a condition or action changes the state in place\n${order(at)}")
     }
 
     private fun add(state: S, parent: Visit<S>?, action: String?) {
@@ -93,9 +97,8 @@ internal class Exploration<S : Any>(
             stop(Code.THREW, "in: $name\nerror: $error\n${order(at)}")
         }
 
-    private fun <T> repeatable(at: Visit<S>, name: String, result: T, again: () -> T): T {
-        if (result != call(at, name, again)) stop(Code.NOT_REPEATABLE, "in: $name gives a different result each time\n${order(at)}")
-        return result
+    private fun requireSame(at: Visit<S>, action: Action<S>, same: Boolean) {
+        if (!same) stop(Code.NOT_REPEATABLE, "in: ${action.name} gives a different result each time\n${order(at)}")
     }
 
     private fun order(at: Visit<S>): String {
