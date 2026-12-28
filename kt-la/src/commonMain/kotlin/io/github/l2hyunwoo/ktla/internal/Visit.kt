@@ -12,6 +12,9 @@ internal class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val a
     val textHash: Long = textHash(text)
     val depth: Int = if (parent == null) 0 else parent.depth + 1
 
+    /** False if something changed the state after it was found, as far as it prints that. */
+    val isUnchanged: Boolean get() = textHash(state.toString()) == textHash
+
     /** The position in the order found. Only explored states have one. */
     var index: Int = -1
     var steps: List<Step<S>> = emptyList()
@@ -33,6 +36,6 @@ internal class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val a
 internal fun <S> line(number: Int, action: Action<S>, state: S): String = "  $number. ${action.name}: $state"
 
 // String.hashCode is the same for "[Aa, BB]" and "[BB, Aa]".
-internal fun textHash(text: String): Long = text.fold(0L) { hash, char -> hash * 1_000_003 + char.code }
+private fun textHash(text: String): Long = text.fold(0L) { hash, char -> hash * 1_000_003 + char.code }
 
 private val none = BooleanArray(0)

@@ -35,7 +35,7 @@ private fun <S : Any> Exploration<S>.transitions(): Sequence<Visit<S>> =
 
 /** Code that changes an object of a spec state would otherwise always agree with it. */
 private fun Exploration<*>.requireStatesUnchanged() {
-    val changed = visits.firstOrNull { textHash(it.state.toString()) != it.textHash } ?: return
+    val changed = visits.firstOrNull { !it.isUnchanged } ?: return
     report.stop(Code.NOT_REPEATABLE, "in: the code changes a state of the spec in place\nstate: ${changed.state}")
 }
 

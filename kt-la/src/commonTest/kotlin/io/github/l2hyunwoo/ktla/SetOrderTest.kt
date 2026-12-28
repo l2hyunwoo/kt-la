@@ -9,7 +9,23 @@ private data class Room(val waiting: Set<String> = emptySet(), val ready: Boolea
 
 private data class Lobby(val joined: Set<String> = emptySet(), val ready: Set<String> = emptySet(), val host: String? = null)
 
+private data class Team(val names: Set<String> = emptySet(), val log: MutableList<String> = mutableListOf())
+
 class SetOrderTest {
+    @Test
+    fun detectsAChangeInPlaceThatOnlyAnotherOrderMakes() {
+        fun check(rule: (Team) -> Unit = {}, next: (Team) -> Unit = {}) = problem(initial = Team()) {
+            for (x in listOf("a", "b")) action("add $x", { x !in names }) { copy(names = names + x) }
+            action("again") { also(next) }
+            always("rule") { rule(this); true }
+            mayStop { true }
+        }.take(2)
+        val logIfOther: (Team) -> Unit = { if (it.names.firstOrNull() == "b" && it.names.size == 2) it.log += "b" }
+        val expected = listOf("NOT_REPEATABLE", "in: a condition or an action changes the state in place")
+        assertEquals(expected, check(rule = logIfOther))
+        assertEquals(expected, check(next = logIfOther))
+    }
+
     @Test
     fun detectsResultsThatDependOnTheOrderOfASet() {
         fun check(build: SpecBuilder<Set<String>>.() -> Unit) = problem(initial = emptySet<String>()) {

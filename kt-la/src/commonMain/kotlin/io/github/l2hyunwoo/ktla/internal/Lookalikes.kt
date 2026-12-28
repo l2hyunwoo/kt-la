@@ -36,10 +36,9 @@ internal class Lookalikes<S : Any>(private val spec: SpecBuilder<S>, private val
             // The newest first, so that a difference gets to the end of the spec before the limit.
             val twins = waiting.removeAt(waiting.lastIndex)
             requireSameAnswers(twins)
-            twins.explored.steps.forEach { step ->
-                val next = twins.compare(step.action.name, step.action.next)
-                add(step.to, Visit(next, next.toString(), twins.other, step.action))
-            }
+            val next = twins.explored.steps.map { it to twins.compare(it.action.name, it.action.next) }
+            requireUnchanged(twins)
+            next.forEach { (step, state) -> add(step.to, Visit(state, state.toString(), twins.other, step.action)) }
         }
     }
 
@@ -51,6 +50,12 @@ internal class Lookalikes<S : Any>(private val spec: SpecBuilder<S>, private val
         }
         spec.actions.forEach { twins.compare(it.name, it.enabled) }
         if (twins.explored.moves.isEmpty()) twins.compare("mayStop") { spec.mayStop.any { it(this) } }
+    }
+
+    /** A condition or an action can change only this order in place, which the search did not see. */
+    private fun requireUnchanged(twins: Twins<S>) {
+        if (twins.other.isUnchanged && twins.explored.isUnchanged) return
+        report.stop(Code.NOT_REPEATABLE, "in: a condition or an action changes the state in place\n${twins.other.order()}")
     }
 
     /** Returns the result for the other state. */
