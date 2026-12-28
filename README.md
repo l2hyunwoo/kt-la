@@ -1,5 +1,7 @@
 # kt-la
 
+**This library is not published yet.** The install code below does not work until version 0.1.0 is on Maven Central.
+
 Write down in Kotlin what your app can be, what can happen, and what must always be true. kt-la then visits every state that the spec can reach and shows the shortest way to break a rule. It has the same purpose as [TLA+](https://lamport.azurewebsites.net/tla/tla.html), but you do not write TLA+ syntax: a spec is plain Kotlin and runs as a unit test. kt-la is a separate project and does not read or write TLA+ files.
 
 - Find gaps in a design before you write the code.
@@ -224,24 +226,13 @@ An action may stay away forever unless it is `guaranteed`. A guaranteed action c
 
 ## What a pass does not prove
 
-**The spec**
+- **Only what you wrote is checked.** A pass says nothing about events that are missing from the spec, or about more items than it has.
+- **States must be immutable and compare by value.** Use `data class` and `sealed` types with every value in the constructor. States behind a difference that `equals` ignores are not checked.
+- **The order of a `Set` or `Map` must not matter.** kt-la compares up to 100,000 other orders of equal states. Beyond that it can miss a problem, and the printed result says so, so print it.
+- **`guaranteed` is your assumption.** Nothing checks that the server really answers.
+- **`checkCode` can pass wrong code if you call it inside `launch`, or if runs share a coroutine scope or other objects.** Call it directly in the test body, and make everything new in `create`.
 
-- A pass covers only what you wrote. It says nothing about events that are missing, or about more items than the spec has.
-- States must be immutable and compare by value. Use `data class` and `sealed` types with every value in the constructor. If `equals` ignores a difference, the states behind that difference are not checked, and the check can take very long.
-- Do not read the order of a `Set` or `Map`, for example with `first()`. kt-la compares up to 100,000 other orders and reports `NOT_REPEATABLE` if they matter. Beyond that it can miss one, and the printed result says so. Print the result to see it. An order that `toString` does not show is not found.
-- Do not change a state in place. Most changes are reported as `NOT_REPEATABLE`, but not a change that is undone, or that `toString` does not show.
-- Do not use time, random numbers or outside variables. `enabled` and `action` blocks run twice to find them. The other blocks do not.
-- An `eventually` that already holds wherever `after` holds passes without a warning.
-- `guaranteed` is your assumption. Nothing checks that the server really answers.
-
-**The code**
-
-- Work that is still running when `on` and `observe` return is not seen. If `observe` waits, it can hide that the screen was wrong for a moment.
-- Each transition runs along one shortest way. A bug that needs another way, and that `observe` does not show, can be missed.
-- Only actions that the spec allows are tried. To check that the code refuses something, add an action that keeps the state.
-- `guaranteed` and `eventually` are not checked in the code.
-- A bug can stay hidden if runs share something, such as a coroutine scope that one of them cancels.
-- Cancellation passes through `checkCode` unchanged. If something hides it, such as a `launch`, the check did not finish but the test passes.
+[All limits](docs/limits.md) also covers changes in place, time and random numbers, and what `checkCode` does not see.
 
 ## Use it with a coding agent
 
