@@ -240,6 +240,16 @@ class FailureCodeTest {
     }
 
     @Test
+    fun detectsAnEndThatDependsOnTheOrderOfASet() {
+        val found = problem(initial = emptySet<String>()) {
+            for (x in listOf("a", "b")) action("add $x", { x !in this }) { this + x }
+            action("tap again") { this }
+            mayStop { first() == "a" }
+        }
+        assertEquals(listOf("NOT_REPEATABLE", "in: mayStop gives different results for equal states"), found.take(2))
+    }
+
+    @Test
     fun acceptsSetsBuiltInAnyOrder() {
         val checked = spec(emptySet<String>()) {
             for (x in listOf("a", "b", "c")) action("add $x", { x !in this }) { this + x }

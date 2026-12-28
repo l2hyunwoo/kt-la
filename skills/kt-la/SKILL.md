@@ -14,6 +14,10 @@ A spec lists what the state is, what can happen, and what must always be true. `
 3. When the requirements do not decide a case, show the user the printed order in plain words and ask. Do not choose silently.
 4. `INCOMPLETE` is not a pass.
 
+## Setup
+
+Add `io.github.l2hyunwoo:kt-la` to the test dependencies: `commonTest` in a multiplatform module, `testImplementation` in an Android or JVM module. `runTest` in step 4 also needs `org.jetbrains.kotlinx:kotlinx-coroutines-test`. Use the versions that the project already has, or the latest ones.
+
 ## 1. Turn requirements into a spec
 
 - **State**: a `data class` with every value in the constructor. Use enums or `sealed` types for phases. Keep only what the rules need. Bound every counter and list.
@@ -66,7 +70,7 @@ Each problem starts with a code. `order:` is the shortest way there.
 | `NOT_REPEATABLE` | Make the state immutable, and remove time, randomness, outside variables and `Set` or `Map` order. |
 | `THREW` | Fix the block named in `in:` so that it handles this state. |
 | `INCOMPLETE` | Bound counters and lists. Nothing is proven yet. |
-| `BAD_SPEC` | Fix the names, or the `on(...)` list. |
+| `BAD_SPEC` | Fix the names or the `on(...)` list. For `checkCode`, use one initial state. |
 | `CODE_DIFFERS` | The code shows `code:` instead of the last state in `order:`. Fix the code, or ask if the spec is wrong. |
 
 ## 3. Prove that the spec can fail
