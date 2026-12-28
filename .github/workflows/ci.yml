@@ -21,7 +21,7 @@ jobs:
         include:
           - name: JVM
             os: ubuntu-latest
-            tasks: ":kt-la:jvmTest :kt-la-tlc:checkKotlinAbi :kt-la-tlc:test"
+            tasks: ":kt-la:jvmTest :kt-la-plus:checkKotlinAbi :kt-la-plus:test"
           - name: Apple and public API
             os: macos-latest
             tasks: ":kt-la:checkKotlinAbi :kt-la:compileKotlinIosArm64 :kt-la:macosArm64Test :kt-la:iosSimulatorArm64Test"
@@ -58,4 +58,4 @@ jobs:
           curl -sSfL --retry 3 -o "$RUNNER_TEMP/tla2tools.jar" https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
           java -cp "$RUNNER_TEMP/tla2tools.jar" tlc2.TLC -help | tail -2
       - name: Test
-        run: TLC_JAR="$RUNNER_TEMP/tla2tools.jar" ./gradlew :kt-la-tlc:test
+        run: TLC_JAR="$RUNNER_TEMP/tla2tools.jar" ./gradlew :kt-la-plus:test

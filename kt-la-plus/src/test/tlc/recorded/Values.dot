@@ -1,0 +1,11 @@
+strict digraph DiskGraph {
+node [shape=box,style=rounded]
+nodesep=0.35;
+subgraph cluster_graph {
+color="white";
+6198024585118845220 [label="/\\ flag = TRUE\n/\\ empty = <<>>\n/\\ record = [x_1 |-> {1, 2}, y |-> [z |-> \"}\"]]\n/\\ text = \"a\\nb\\t\\\"c\\\" \\\\ ] -> [ 한글 <<\"\n/\\ seq = <<<<>>, {}, <<1>>>>\n/\\ set = {<<1, \"x\">>, <<2, \"y\">>}\n/\\ model = m\n/\\ int = -3\n/\\ fun = (m :> 1 @@ -1 :> 2)",style = filled]
+6198024585118845220 -> -5163191720146507558 [label="Set(<<1, \"a, (b)\">>,m)",color="black",fontcolor="black"];
+-5163191720146507558 [label="/\\ flag = FALSE\n/\\ empty = <<>>\n/\\ record = [x_1 |-> {1, 2}, y |-> [z |-> \"}\"]]\n/\\ text = \"a\\nb\\t\\\"c\\\" \\\\ ] -> [ 한글 <<\"\n/\\ seq = <<<<1, \"a, (b)\">>, m>>\n/\\ set = {<<1, \"x\">>, <<2, \"y\">>}\n/\\ model = m\n/\\ int = -3\n/\\ fun = (m :> 1 @@ -1 :> 2)",tooltip="/\\ flag = FALSE\n/\\ empty = <<>>\n/\\ record = [x_1 |-> {1, 2}, y |-> [z |-> \"}\"]]\n/\\ text = \"a\\nb\\t\\\"c\\\" \\\\ ] -> [ 한글 <<\"\n/\\ seq = <<<<1, \"a, (b)\">>, m>>\n/\\ set = {<<1, \"x\">>, <<2, \"y\">>}\n/\\ model = m\n/\\ int = -3\n/\\ fun = (m :> 1 @@ -1 :> 2)"];
+{rank = same; 6198024585118845220;}
+}
+}

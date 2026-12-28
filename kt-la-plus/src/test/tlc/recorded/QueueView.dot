@@ -1,0 +1,13 @@
+strict digraph DiskGraph {
+node [shape=box,style=rounded]
+nodesep=0.35;
+subgraph cluster_graph {
+color="white";
+3399601272104108777 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {}",style = filled]
+3399601272104108777 -> 3399601272104108777 [label="Send(ann,1)",color="black",fontcolor="black"];
+3399601272104108777 -> 3399601272104108777 [label="Send(ann,2)",color="black",fontcolor="black"];
+3399601272104108777 -> 3399601272104108777 [label="Send(bob,1)",color="black",fontcolor="black"];
+3399601272104108777 -> 3399601272104108777 [label="Send(bob,2)",color="black",fontcolor="black"];
+{rank = same; 3399601272104108777;}
+}
+}

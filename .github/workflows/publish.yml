@@ -50,7 +50,7 @@ jobs:
         with:
           cache-disabled: true
       - name: Test
-        run: ./gradlew checkKotlinAbi :kt-la-tlc:test :kt-la:jvmTest :kt-la:macosArm64Test :kt-la:iosSimulatorArm64Test
+        run: ./gradlew checkKotlinAbi :kt-la-plus:test :kt-la:jvmTest :kt-la:macosArm64Test :kt-la:iosSimulatorArm64Test
       - name: Publish
         run: ./gradlew publishAndReleaseToMavenCentral --no-configuration-cache
         env:

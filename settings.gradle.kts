@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":kt-la", ":kt-la-tlc")
+include(":kt-la", ":kt-la-plus")
