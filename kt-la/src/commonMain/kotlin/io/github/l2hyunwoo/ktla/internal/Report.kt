@@ -1,5 +1,7 @@
 package io.github.l2hyunwoo.ktla.internal
 
+import io.github.l2hyunwoo.ktla.SpecError
+
 internal enum class Code(val nextStep: String) {
     RULE_BROKEN("Show the order to the user. Change the actions, or ask the user whether the rule is right. Do not weaken the rule alone."),
     STUCK("Ask the user whether the flow may end here. If yes, add it to mayStop { }. If not, an action is missing."),
@@ -13,6 +15,34 @@ internal enum class Code(val nextStep: String) {
     CODE_DIFFERS("Show the order to the user. Fix the code, or ask the user whether the spec is wrong. Do not change the spec alone."),
 }
 
-internal class Problem(private val code: Code, private val details: String) {
-    override fun toString(): String = "$code\n$details\ndo: ${code.nextStep}"
+/** Collects problems, so that one failure shows all of them. */
+internal class Report {
+    private val problems = mutableListOf<String>()
+    var checkedStates = 0
+
+    fun add(code: Code, details: String) {
+        problems += problem(code, details)
+    }
+
+    /** Fails at once for a problem that makes the rest of the search worthless, and puts it first. */
+    fun stop(code: Code, details: String): Nothing {
+        problems.add(0, problem(code, details))
+        fail()
+    }
+
+    fun failIfAny() {
+        if (problems.isNotEmpty()) fail()
+    }
+
+    /** Runs a condition or an action of the spec. */
+    fun <T> call(at: Visit<*>, name: String, block: () -> T): T =
+        try {
+            block()
+        } catch (error: Throwable) {
+            stop(Code.THREW, "in: $name\nerror: $error\n${at.order()}")
+        }
+
+    private fun problem(code: Code, details: String) = "$code\n$details\ndo: ${code.nextStep}"
+
+    private fun fail(): Nothing = throw SpecError(problems.joinToString("\n\n", postfix = "\n\nstates: $checkedStates"))
 }
