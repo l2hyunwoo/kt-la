@@ -34,8 +34,11 @@ internal class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val a
     fun order(): String = order(path().first(), way())
 }
 
-internal fun <S> order(start: Visit<S>, way: List<Step<S>>): String =
-    (listOf("order:", "  start: ${start.state}") + way.mapIndexed { i, step -> line(i + 1, step.action, step.to.state) }).joinToString("\n")
+/** Lists the steps of [way] after the first [leftOut] steps, which nobody could read. */
+internal fun <S> order(start: Visit<S>, way: List<Step<S>>, leftOut: Int = 0): String {
+    val head = listOf("order:", "  start: ${start.state}") + if (leftOut > 0) listOf("  ... $leftOut steps") else emptyList()
+    return (head + way.mapIndexed { i, step -> line(leftOut + i + 1, step.action, step.to.state) }).joinToString("\n")
+}
 
 internal fun <S> line(number: Int, action: Action<S>, state: S): String = "  $number. ${action.name}: $state"
 

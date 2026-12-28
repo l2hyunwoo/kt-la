@@ -25,8 +25,8 @@ internal class Report {
     }
 
     /** Fails at once for a problem that makes the rest of the search worthless, and puts it first. */
-    fun stop(code: Code, details: String): Nothing {
-        problems.add(0, problem(code, details))
+    fun stop(code: Code, details: String, hint: String = ""): Nothing {
+        problems.add(0, problem(code, details) + hint)
         fail()
     }
 
