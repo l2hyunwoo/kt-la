@@ -8,9 +8,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Keeps the code and the output in the readme and in the skill the same as the real ones in this folder. */
+/** Keeps the code and the output in the readmes and in the skill the same as the real ones in this folder. */
 class DocsTest {
-    private val readme = File("../README.md").readText()
+    private val readmes = listOf("README.md").associateWith { File("../$it").readText() }
     private val skill = File("../skills/kt-la/SKILL.md").readText()
 
     private fun blocks(text: String, language: String) =
@@ -19,12 +19,12 @@ class DocsTest {
     /** Without the indentation and the imports, which differ between a document and a source file. */
     private fun codeLines(code: String) = code.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("import ") }
 
-    private fun assertFrom(sources: List<String>, blocks: List<String>) {
-        assertEquals(sources.size, blocks.size)
+    private fun assertFrom(sources: List<String>, blocks: List<String>, document: String) {
+        assertEquals(sources.size, blocks.size, document)
         sources.zip(blocks).forEach { (source, block) ->
             val lines = codeLines(block)
             val file = codeLines(File("src/jvmTest/kotlin/io/github/l2hyunwoo/ktla/docs/$source.kt").readText())
-            assertTrue(file.windowed(lines.size).any { it == lines }, "Not in $source.kt:\n$block")
+            assertTrue(file.windowed(lines.size).any { it == lines }, "$document shows this, but $source.kt does not:\n$block")
         }
     }
 
@@ -44,8 +44,8 @@ class DocsTest {
 
     @Test
     fun readmeShowsRealCode() {
-        val sources = listOf("SearchSpecBefore", "SearchSpecAfter", "SearchCodeBefore", "SearchCodeBefore", "SearchCodeAfter", "RetrySpec")
-        assertFrom(sources, blocks(readme, "kotlin").filterNot { "implementation(" in it })
+        val sources = listOf("SearchSpecBefore", "SearchSpecAfter", "SearchCodeBefore", "SearchCodeBefore", "SearchCodeAfter", "PaySpecBefore", "PaySpecAfter", "RetrySpec")
+        for ((name, text) in readmes) assertFrom(sources, blocks(text, "kotlin").filterNot { "implementation(" in it }, name)
     }
 
     @Test
@@ -55,8 +55,10 @@ class DocsTest {
             outputOf { object : SearchSpecAfter() {}.searchRulesHold() },
             outputOf { object : SearchCodeBefore() {}.codeFollowsSpec() },
             outputOf { object : SearchCodeAfter() {}.codeFollowsSpec() },
+            outputOf { object : PaySpecBefore() {}.payRulesHold() },
+            outputOf { object : PaySpecAfter() {}.payRulesHold() },
         )
-        assertEquals(outputs, blocks(readme, "text"))
+        for ((name, text) in readmes) assertEquals(outputs, blocks(text, "text"), name)
     }
 
     @Test
@@ -66,7 +68,7 @@ class DocsTest {
 
     @Test
     fun skillShowsRealCode() {
-        assertFrom(listOf("OrderSpec", "OrderSpec"), blocks(skill, "kotlin"))
+        assertFrom(listOf("OrderSpec", "OrderSpec"), blocks(skill, "kotlin"), "SKILL.md")
     }
 
     @Test
