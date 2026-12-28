@@ -18,8 +18,8 @@ public class Spec<S : Any> internal constructor(
     private val definition: SpecBuilder<S>,
 ) {
     /**
-     * Visits every reachable state, and throws [SpecError] if there is a problem. A problem in a state comes with the shortest
-     * order of actions that leads there.
+     * Visits every reachable state, and throws [SpecError] if there is a problem. A problem in a state comes with the order of
+     * actions that leads there. It is the shortest one, except when equal states behave differently.
      *
      * More than [maxStates] states are a failure too, because the check did not see all of them.
      */

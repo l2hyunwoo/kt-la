@@ -52,7 +52,7 @@ internal class Lookalikes<S : Any>(private val spec: SpecBuilder<S>, private val
         if (twins.explored.moves.isEmpty()) twins.compare("mayStop") { spec.mayStop.any { it(this) } }
     }
 
-    /** A condition or an action can change only this order in place, which the search did not see. */
+    /** Finds a change in place that the search did not see, because only this order makes it or because the search had its answer already. */
     private fun requireUnchanged(twins: Twins<S>) {
         if (twins.other.isUnchanged && twins.explored.isUnchanged) return
         report.stop(Code.NOT_REPEATABLE, "in: a condition or an action changes the state in place\n${twins.other.order()}")

@@ -227,9 +227,9 @@ An action may stay away forever unless it is `guaranteed`. A guaranteed action c
 **The spec**
 
 - A pass covers only what you wrote. It says nothing about events that are missing, or about more items than the spec has.
-- States must be immutable and compare by value. Use `data class` and `sealed` types with every value in the constructor. If `equals` ignores a difference, the states behind that difference are not checked.
+- States must be immutable and compare by value. Use `data class` and `sealed` types with every value in the constructor. If `equals` ignores a difference, the states behind that difference are not checked, and the check can take very long.
 - Do not read the order of a `Set` or `Map`, for example with `first()`. kt-la compares up to 100,000 other orders and reports `NOT_REPEATABLE` if they matter. Beyond that it can miss one, and the printed result says so. Print the result to see it. An order that `toString` does not show is not found.
-- Do not change a state in place. Most changes are reported as `NOT_REPEATABLE`, but not a change that is undone, or that neither `hashCode` nor `toString` shows.
+- Do not change a state in place. Most changes are reported as `NOT_REPEATABLE`, but not a change that is undone, or that `toString` does not show.
 - Do not use time, random numbers or outside variables. `enabled` and `action` blocks run twice to find them. The other blocks do not.
 - An `eventually` that already holds wherever `after` holds passes without a warning.
 - `guaranteed` is your assumption. Nothing checks that the server really answers.
