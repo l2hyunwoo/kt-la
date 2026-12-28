@@ -4,7 +4,7 @@ import io.github.l2hyunwoo.ktla.Spec
 import io.github.l2hyunwoo.ktla.spec
 import io.github.l2hyunwoo.ktla.payment.Req.*
 
-/** Port of an existing TLA+ model of a payment widget. TLC is the oracle for state counts and counterexamples. */
+/** Port of a TLA+ model of a payment widget by the author of this library. TLC is the oracle for state counts and counterexamples. */
 internal enum class Req { New, Waiting, Done, Returned, Cancelled, Rejected }
 internal enum class Page { Closed, Open, Answered }
 internal enum class Kind { Success, Fail, Failed, Ready }

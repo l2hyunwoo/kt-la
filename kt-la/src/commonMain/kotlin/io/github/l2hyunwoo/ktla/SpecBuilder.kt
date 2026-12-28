@@ -44,7 +44,11 @@ public class SpecBuilder<S : Any> internal constructor() {
         eventually += Goal(name, after, reached)
     }
 
-    /** Where [holds] is true, it is fine that no action can change the state any more. Every other such state is a problem. */
+    /**
+     * Where [holds] is true, it is fine that no action can change the state any more. Every other such state is a problem.
+     *
+     * If you write more than one, a state needs only one of them.
+     */
     public fun mayStop(holds: S.() -> Boolean) {
         requireOpen()
         mayStop += holds

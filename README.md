@@ -207,7 +207,7 @@ An action may stay away forever unless it is `guaranteed`. A guaranteed action c
 
 ## Failures
 
-`check` and `checkCode` throw `SpecError`, an `AssertionError`. The message lists every problem found, and each problem starts with one of these codes and ends with what to do next.
+`check` and `checkCode` throw `SpecError`, an `AssertionError`. The message lists every problem found, and each problem starts with one of these codes and ends with what to do next (`do:`). A coding agent may read it, so "the user" there is the person who decides what the app should do.
 
 | Code | Meaning |
 |---|---|
