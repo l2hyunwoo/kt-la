@@ -31,7 +31,7 @@ internal class Exploration<S : Any>(
         requireNames("canReach", spec.canReach.map { it.name })
         requireNames("eventually", spec.eventually.map { it.name })
 
-        initial.forEach { find(it, null, null) }
+        initial.forEach { visitOf(it, null, null) }
         while (report.checkedStates < visits.size) {
             val at = visits[report.checkedStates]
             if (visits.size > maxStates) report.stop(Code.INCOMPLETE, "found more than $maxStates states at depth ${at.depth}\nlast state: ${visits.last().state}")
@@ -53,7 +53,7 @@ internal class Exploration<S : Any>(
     }
 
     /** Returns the explored visit of [state], which is a new one if no equal state was found before. */
-    private fun find(state: S, parent: Visit<S>?, action: Action<S>?): Visit<S> {
+    private fun visitOf(state: S, parent: Visit<S>?, action: Action<S>?): Visit<S> {
         val first = known[state]
         if (first != null && state === first.state) return first
         val visit = Visit(state, state.toString(), parent, action)
@@ -79,7 +79,7 @@ internal class Exploration<S : Any>(
         at.steps = nextStates(at, unchanged).map { (action, next) ->
             transitions++
             happened += action.name
-            Step(action, find(next, at, action))
+            Step(action, visitOf(next, at, action))
         }
         if (!stuck && at.moves.isEmpty()) {
             val mayStop = spec.mayStop.any { report.call(at, "mayStop") { it(at.state) } }
