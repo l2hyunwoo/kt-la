@@ -44,10 +44,31 @@ public class Spec<S : Any> internal constructor(
         observe: suspend (C) -> S,
         maxStates: Int = 1_000_000,
         drive: CodeDriver<C>.() -> Unit,
+    ): CheckResult = checkCode(create, observe, close = {}, maxStates = maxStates, drive = drive)
+
+    /**
+     * Does the same for code that has to be closed, such as files, databases and screens.
+     *
+     * [close] ends the code of each run, also after a failure. It is not called if [create] throws. If the test is cancelled while
+     * the code runs, [close] still runs to its end, but without the job and the other context of the test, so it must not wait
+     * forever.
+     *
+     * With [fewStarts] only the second kind of run happens: the same code goes from transition to transition, and new code is made
+     * only if no transition that is left can be reached. Use it when [create] is slow, for example for a screen on a device. It can
+     * miss a bug that an earlier action hides.
+     */
+    public suspend fun <C> checkCode(
+        create: suspend () -> C,
+        observe: suspend (C) -> S,
+        close: suspend (C) -> Unit,
+        fewStarts: Boolean = false,
+        maxStates: Int = 1_000_000,
+        drive: CodeDriver<C>.() -> Unit,
     ): CheckResult {
         val exploration = Exploration(initial, definition, maxStates)
         val result = exploration.run()
-        CodeRun(exploration, create, observe, CodeDriver<C>().apply(drive).apply { closed = true }).run()
+        val driver = CodeDriver<C>().apply(drive).apply { closed = true }
+        CodeRun(exploration, create, observe, close, driver).run(fewStarts)
         return result
     }
 }
