@@ -1,5 +1,6 @@
 package io.github.l2hyunwoo.ktla
 
+import io.github.l2hyunwoo.ktla.internal.Exploration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith

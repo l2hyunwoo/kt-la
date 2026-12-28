@@ -1,4 +1,4 @@
-package io.github.l2hyunwoo.ktla
+package io.github.l2hyunwoo.ktla.internal
 
 internal enum class Code(val nextStep: String) {
     RULE_BROKEN("Show the order to the user. Change the actions, or ask the user whether the rule is right. Do not weaken the rule alone."),

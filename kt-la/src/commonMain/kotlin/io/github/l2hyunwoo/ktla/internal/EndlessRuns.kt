@@ -1,4 +1,4 @@
-package io.github.l2hyunwoo.ktla
+package io.github.l2hyunwoo.ktla.internal
 
 /** The transition that [action] makes to the state [to]. Both are indexes in the order the search found them. */
 internal class Step(val action: Int, val to: Int)
