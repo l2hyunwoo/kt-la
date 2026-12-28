@@ -180,6 +180,52 @@ class FailureCodeTest {
     }
 
     @Test
+    fun detectsTheOrderOfOneOfTwoSets() {
+        val names = listOf("a", "b", "c")
+        val found = problem(initial = Lobby()) {
+            for (x in names) {
+                action("join $x", { x !in joined }) { copy(joined = joined + x) }
+                action("ready $x", { x in joined && x !in ready }) { copy(ready = ready + x) }
+            }
+            action("start", { host == null && ready.size == names.size }) { copy(host = joined.first()) }
+            mayStop { host != null }
+        }
+        assertEquals(listOf("NOT_REPEATABLE", "in: start gives different results for equal states"), found.take(2))
+    }
+
+    @Test
+    fun checksOneOtherOrderOfEachStateBeyondTheLimit() {
+        fun run(choose: Set<String>.() -> String) = runCatching {
+            val build = SpecBuilder<Lobby>().apply {
+                for (x in listOf("a", "b", "c")) action("join $x", { x !in joined }) { copy(joined = joined + x) }
+                action("start", { host == null && joined.size == 2 }) { copy(host = joined.choose()) }
+                mayStop { true }
+            }
+            Exploration(listOf(Lobby()), build, maxStates = 1_000, maxLookalikes = 0).run()
+        }
+        assertTrue("NOT_REPEATABLE" in run { first() }.exceptionOrNull()!!.message!!)
+        assertTrue(run { min() }.isSuccess)
+    }
+
+    @Test
+    fun checksEachOrderOfASetOnce() {
+        fun ruleCalls(names: List<String>, maxLookalikes: Int): Int {
+            var calls = 0
+            val build = SpecBuilder<Room>().apply {
+                for (x in names) action("join $x", { x !in waiting }) { copy(waiting = waiting + x) }
+                action("toggle") { copy(ready = !ready) }
+                always("counts") { calls++ >= 0 }
+            }
+            Exploration(listOf(Room()), build, maxStates = 1_000, maxLookalikes).run()
+            return calls
+        }
+        // One call for each state, and two for each other order: one for the order and one for the state it equals.
+        assertEquals(8 + 2 * 2, ruleCalls(listOf("a", "b"), maxLookalikes = 100))
+        assertEquals(16 + 2 * 16, ruleCalls(listOf("a", "b", "c"), maxLookalikes = 100))
+        assertEquals(16 + 2 * 8, ruleCalls(listOf("a", "b", "c"), maxLookalikes = 0))
+    }
+
+    @Test
     fun acceptsSetsBuiltInAnyOrder() {
         val checked = spec(emptySet<String>()) {
             for (x in listOf("a", "b", "c")) action("add $x", { x !in this }) { this + x }
@@ -223,6 +269,8 @@ class FailureCodeTest {
 }
 
 private data class Room(val waiting: Set<String> = emptySet(), val ready: Boolean = false, val closed: Boolean = false, val served: String? = null)
+
+private data class Lobby(val joined: Set<String> = emptySet(), val ready: Set<String> = emptySet(), val host: String? = null)
 
 private data class Flags(val flags: MutableSet<String> = mutableSetOf())
 

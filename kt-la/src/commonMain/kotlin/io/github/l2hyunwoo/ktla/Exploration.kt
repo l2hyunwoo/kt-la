@@ -5,6 +5,7 @@ internal class Exploration<S : Any>(
     private val initial: List<S>,
     private val spec: SpecBuilder<S>,
     private val maxStates: Int,
+    private val maxLookalikes: Int = 10_000,
 ) {
     private class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val action: String?) {
         /** What the state prints when it is found. Cleared after the visit, because the text of every state takes a lot of memory. */
@@ -21,8 +22,10 @@ internal class Exploration<S : Any>(
     private val visits = mutableListOf<Visit<S>>()
     private val ids = hashMapOf<S, Int>()
 
-    /** For the index of an explored state, an equal state that prints differently, such as a Set in another order. */
-    private val lookalikes = mutableMapOf<Int, Visit<S>>()
+    /** States that equal the explored state at an index but print differently, such as a Set in another order. */
+    private val lookalikes = mutableListOf<Pair<Int, Visit<S>>>()
+    private val lookalikeTexts = hashMapOf<Int, MutableSet<Long>>()
+    private var lookalikeCount = 0
     private val problems = mutableListOf<Problem>()
     private val broken = mutableSetOf<String>()
     private val reached = mutableSetOf<String>()
@@ -112,8 +115,7 @@ internal class Exploration<S : Any>(
         if (known != null && state === visits[known].state) return known
         val visit = Visit(state, state.toString(), parent, action)
         if (known != null) {
-            // The last one found differs most: the first ways to {a, b, c} give [a, b, c] and [a, c, b], and the last one [b, c, a].
-            if (visit.textHash != visits[known].textHash) lookalikes[known] = visit
+            addLookalike(known, visit)
             return known
         }
         ids[state] = visits.size
@@ -121,21 +123,24 @@ internal class Exploration<S : Any>(
         return visits.lastIndex
     }
 
-    /**
-     * Only the first of several equal states is explored, so the others must not lead anywhere else.
-     * This follows one other state for each explored one, because a Set of n elements has n! orders.
-     */
+    /** Keeps every lookalike up to [maxLookalikes], and after that only one for each state, because a Set of n elements has n! orders. */
+    private fun addLookalike(known: Int, visit: Visit<S>) {
+        if (visit.textHash == visits[known].textHash) return
+        val texts = lookalikeTexts.getOrPut(known) { mutableSetOf() }
+        if (lookalikeCount >= maxLookalikes && texts.isNotEmpty()) return
+        if (texts.add(visit.textHash)) {
+            lookalikeCount++
+            lookalikes += known to visit
+        }
+    }
+
+    /** Only the first of several equal states is explored, so the others must not lead anywhere else. */
     private fun checkLookalikes() {
-        val queue = ArrayDeque(lookalikes.keys)
-        while (queue.isNotEmpty()) {
-            val known = queue.removeFirst()
-            val other = lookalikes.getValue(known)
+        while (lookalikes.isNotEmpty()) {
+            // The newest first, so that a difference gets to the end of the spec before the limit.
+            val (known, other) = lookalikes.removeAt(lookalikes.lastIndex)
             requireSameBehavior(visits[known], other).forEach { (step, state) ->
-                val next = Visit(state, state.toString(), other, spec.actions[step.action].name)
-                if (step.to !in lookalikes && next.textHash != visits[step.to].textHash) {
-                    lookalikes[step.to] = next
-                    queue += step.to
-                }
+                addLookalike(step.to, Visit(state, state.toString(), other, spec.actions[step.action].name))
             }
         }
     }
