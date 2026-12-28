@@ -1,0 +1,39 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, macosArm64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.l2hyunwoo:kt-la>
+final class <#A: kotlin/Any> io.github.l2hyunwoo.ktla/Spec { // io.github.l2hyunwoo.ktla/Spec|null[0]
+    final fun check(kotlin/Int = ...): io.github.l2hyunwoo.ktla/Checked // io.github.l2hyunwoo.ktla/Spec.check|check(kotlin.Int){}[0]
+    final suspend fun <#A1: kotlin/Any?> checkCode(kotlin.coroutines/SuspendFunction0<#A1>, kotlin/Function1<#A1, #A>, kotlin/Int = ..., kotlin/Function1<io.github.l2hyunwoo.ktla/CodeDriver<#A1>, kotlin/Unit>): io.github.l2hyunwoo.ktla/Checked // io.github.l2hyunwoo.ktla/Spec.checkCode|checkCode(kotlin.coroutines.SuspendFunction0<0:0>;kotlin.Function1<0:0,1:0>;kotlin.Int;kotlin.Function1<io.github.l2hyunwoo.ktla.CodeDriver<0:0>,kotlin.Unit>){0§<kotlin.Any?>}[0]
+}
+
+final class <#A: kotlin/Any> io.github.l2hyunwoo.ktla/SpecBuilder { // io.github.l2hyunwoo.ktla/SpecBuilder|null[0]
+    final fun action(kotlin/String, kotlin/Function1<#A, kotlin/Boolean> = ..., kotlin/Boolean = ..., kotlin/Function1<#A, #A>) // io.github.l2hyunwoo.ktla/SpecBuilder.action|action(kotlin.String;kotlin.Function1<1:0,kotlin.Boolean>;kotlin.Boolean;kotlin.Function1<1:0,1:0>){}[0]
+    final fun always(kotlin/String, kotlin/Function1<#A, kotlin/Boolean>) // io.github.l2hyunwoo.ktla/SpecBuilder.always|always(kotlin.String;kotlin.Function1<1:0,kotlin.Boolean>){}[0]
+    final fun canReach(kotlin/String, kotlin/Function1<#A, kotlin/Boolean>) // io.github.l2hyunwoo.ktla/SpecBuilder.canReach|canReach(kotlin.String;kotlin.Function1<1:0,kotlin.Boolean>){}[0]
+    final fun eventually(kotlin/String, kotlin/Function1<#A, kotlin/Boolean> = ..., kotlin/Function1<#A, kotlin/Boolean>) // io.github.l2hyunwoo.ktla/SpecBuilder.eventually|eventually(kotlin.String;kotlin.Function1<1:0,kotlin.Boolean>;kotlin.Function1<1:0,kotlin.Boolean>){}[0]
+    final fun mayStop(kotlin/Function1<#A, kotlin/Boolean>) // io.github.l2hyunwoo.ktla/SpecBuilder.mayStop|mayStop(kotlin.Function1<1:0,kotlin.Boolean>){}[0]
+}
+
+final class <#A: kotlin/Any?> io.github.l2hyunwoo.ktla/CodeDriver { // io.github.l2hyunwoo.ktla/CodeDriver|null[0]
+    final fun on(kotlin/String, kotlin.coroutines/SuspendFunction1<#A, kotlin/Unit>) // io.github.l2hyunwoo.ktla/CodeDriver.on|on(kotlin.String;kotlin.coroutines.SuspendFunction1<1:0,kotlin.Unit>){}[0]
+}
+
+final class io.github.l2hyunwoo.ktla/Checked { // io.github.l2hyunwoo.ktla/Checked|null[0]
+    final val depth // io.github.l2hyunwoo.ktla/Checked.depth|{}depth[0]
+        final fun <get-depth>(): kotlin/Int // io.github.l2hyunwoo.ktla/Checked.depth.<get-depth>|<get-depth>(){}[0]
+    final val states // io.github.l2hyunwoo.ktla/Checked.states|{}states[0]
+        final fun <get-states>(): kotlin/Int // io.github.l2hyunwoo.ktla/Checked.states.<get-states>|<get-states>(){}[0]
+    final val transitions // io.github.l2hyunwoo.ktla/Checked.transitions|{}transitions[0]
+        final fun <get-transitions>(): kotlin/Int // io.github.l2hyunwoo.ktla/Checked.transitions.<get-transitions>|<get-transitions>(){}[0]
+
+    final fun toString(): kotlin/String // io.github.l2hyunwoo.ktla/Checked.toString|toString(){}[0]
+}
+
+final class io.github.l2hyunwoo.ktla/SpecError : kotlin/AssertionError // io.github.l2hyunwoo.ktla/SpecError|null[0]
+
+final fun <#A: kotlin/Any> io.github.l2hyunwoo.ktla/spec(#A, kotlin/Array<out #A>..., kotlin/Function1<io.github.l2hyunwoo.ktla/SpecBuilder<#A>, kotlin/Unit>): io.github.l2hyunwoo.ktla/Spec<#A> // io.github.l2hyunwoo.ktla/spec|spec(0:0;kotlin.Array<out|0:0>...;kotlin.Function1<io.github.l2hyunwoo.ktla.SpecBuilder<0:0>,kotlin.Unit>){0§<kotlin.Any>}[0]
