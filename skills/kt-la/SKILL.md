@@ -100,7 +100,7 @@ fun codeFollowsSpec() = runTest {
 - `create` must make new objects and a new coroutine scope each time.
 - Finish asynchronous work inside `on`, for example with `runCurrent()`.
 - Call `checkCode` directly in the test body, not inside `launch`.
-- `observe` must read what the code really holds. Do not compute the expected state in it.
+- `observe` must read what the code really holds. Do not compute the expected state in it. If it suspends, read all values after the last suspension.
 - Only what the spec allows is tried. To check that the code refuses something, add an action that keeps the state: `action("ship twice", { shipped }) { this }`.
 
 ## 5. Report

@@ -35,6 +35,11 @@ kotlin {
     }
 }
 
+tasks.named("jvmTest") {
+    // DocsTest compares these with real code and output.
+    inputs.files(rootProject.file("README.md"), rootProject.file("skills")).withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 mavenPublishing {
     publishToMavenCentral()
     // Without a key this allows publishToMavenLocal. Maven Central refuses unsigned files.
