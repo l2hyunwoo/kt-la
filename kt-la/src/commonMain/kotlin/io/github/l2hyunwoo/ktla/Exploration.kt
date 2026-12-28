@@ -5,7 +5,7 @@ internal class Exploration<S : Any>(
     private val initial: List<S>,
     private val spec: SpecBuilder<S>,
     private val maxStates: Int,
-    private val maxLookalikes: Int = 10_000,
+    private val maxLookalikes: Int = 100_000,
 ) {
     private class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val action: String?) {
         /** What the state prints when it is found. Cleared after the visit, because the text of every state takes a lot of memory. */
@@ -26,6 +26,7 @@ internal class Exploration<S : Any>(
     private val lookalikes = mutableListOf<Pair<Int, Visit<S>>>()
     private val lookalikeTexts = hashMapOf<Int, MutableSet<Long>>()
     private var lookalikeCount = 0
+    private var skippedLookalikes = false
     private val problems = mutableListOf<Problem>()
     private val broken = mutableSetOf<String>()
     private val reached = mutableSetOf<String>()
@@ -52,7 +53,7 @@ internal class Exploration<S : Any>(
         spec.actions.filter { it.name !in happened }.forEach { problems += Problem(Code.NEVER_HAPPENS, "action: ${it.name}") }
         checkEventually()
         if (problems.isNotEmpty()) report()
-        return Checked(visits.size, transitions, visits.last().depth)
+        return Checked(visits.size, transitions, visits.last().depth, comparedEveryOrder = !skippedLookalikes)
     }
 
     /**
@@ -127,8 +128,11 @@ internal class Exploration<S : Any>(
     private fun addLookalike(known: Int, visit: Visit<S>) {
         if (visit.textHash == visits[known].textHash) return
         val texts = lookalikeTexts.getOrPut(known) { mutableSetOf() }
-        if (lookalikeCount >= maxLookalikes && texts.isNotEmpty()) return
-        if (texts.add(visit.textHash)) {
+        if (visit.textHash in texts) return
+        if (lookalikeCount >= maxLookalikes && texts.isNotEmpty()) {
+            skippedLookalikes = true
+        } else {
+            texts += visit.textHash
             lookalikeCount++
             lookalikes += known to visit
         }

@@ -204,7 +204,8 @@ class FailureCodeTest {
             Exploration(listOf(Lobby()), build, maxStates = 1_000, maxLookalikes = 0).run()
         }
         assertTrue("NOT_REPEATABLE" in run { first() }.exceptionOrNull()!!.message!!)
-        assertTrue(run { min() }.isSuccess)
+        val passed = run { min() }.getOrThrow().toString()
+        assertTrue(passed.startsWith("PASSED: all 13 states, 18 transitions, depth 4. Equal states had too many orders"), passed)
     }
 
     @Test
