@@ -97,7 +97,7 @@ fun codeFollowsSpec() = runTest {
 ```
 
 - Every action needs one `on`. Use fakes for the server and the clock, and drive them from `on`.
-- `create` must make new objects and a new coroutine scope each time.
+- `create` must make new objects each time. Do not share a coroutine scope that the code cancels.
 - Finish asynchronous work inside `on`, for example with `runCurrent()`.
 - Call `checkCode` directly in the test body, not inside `launch`.
 - `observe` must read what the code really holds. Do not compute the expected state in it. If it suspends, read all values after the last suspension.

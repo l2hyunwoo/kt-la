@@ -29,8 +29,8 @@ public class Spec<S : Any> internal constructor(
      * Does [check], then drives real code through every transition of the spec and compares the states.
      *
      * [create] makes new code in the initial state, once for each transition and once for the initial state alone.
-     * [observe] reads the state that the code shows. Give each new code its own objects and coroutine scope, because what one
-     * run leaves behind can hide a bug in the next. Only what the spec allows is tried. To check that the code refuses
+     * [observe] reads the state that the code shows. Make new objects each time and do not share a coroutine scope that the code
+     * cancels, because what one run leaves behind can hide a bug in the next. Only what the spec allows is tried. To check that the code refuses
      * something, add an action that keeps the state.
      *
      * [observe] may suspend. While it does, other coroutines run and can change the code, so read all values after the last

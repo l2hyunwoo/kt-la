@@ -185,7 +185,7 @@ PASSED: all 8 states, 9 transitions, depth 4
 
 - `checkCode` is a `suspend` function. `runTest` and `runCurrent` in the example come from `kotlinx-coroutines-test`.
 - Call it directly in the test body. If the check is cancelled inside a `launch`, the coroutine hides that and the test passes.
-- Give each new code its own objects and coroutine scope. What one run leaves behind can hide a bug in the next.
+- Make new objects in `create`, and do not share a coroutine scope that the code cancels. What one run leaves behind can hide a bug in the next.
 - Finish asynchronous work inside `on`, for example with `runCurrent()`. The state is compared right after `on` returns.
 - `observe` may suspend, but other coroutines run while it waits. Read all values after the last suspension, or the result can mix two moments.
 - Every transition runs from the start, so a spec with thousands of steps in a row takes long.
@@ -226,11 +226,11 @@ An action may stay away forever unless it is `guaranteed`. A guaranteed action c
 
 ## What a pass does not prove
 
-- **Only what you wrote is checked.** A pass says nothing about events that are missing from the spec, or about more items than it has.
+- **Only what you wrote is checked.** A pass says nothing about events that are missing from the spec, or about more items than the spec has. `checkCode` also tries only what the spec allows. To check that the code refuses something, such as a second tap, add an action that keeps the state.
 - **States must be immutable and compare by value.** Use `data class` and `sealed` types with every value in the constructor. States behind a difference that `equals` ignores are not checked.
-- **The order of a `Set` or `Map` must not matter.** kt-la compares up to 100,000 other orders of equal states. Beyond that it can miss a problem, and the printed result says so, so print it.
+- **The order of a `Set` or `Map` must not matter.** kt-la compares up to 100,000 other orders of equal states. Beyond that it can miss a problem. The printed result says so, so always print it.
 - **`guaranteed` is your assumption.** Nothing checks that the server really answers.
-- **`checkCode` can pass wrong code if you call it inside `launch`, or if runs share a coroutine scope or other objects.** Call it directly in the test body, and make everything new in `create`.
+- **`checkCode` can pass wrong code if it does not finish, or if runs affect each other.** Call it directly in the test body, because a `launch` can hide that it was cancelled. Make new objects in `create`, and do not share a coroutine scope that the code cancels.
 
 [All limits](docs/limits.md) also covers changes in place, time and random numbers, and what `checkCode` does not see.
 
