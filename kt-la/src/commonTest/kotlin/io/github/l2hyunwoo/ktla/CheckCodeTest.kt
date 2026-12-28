@@ -10,11 +10,13 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 
 private class SearchScreen(private val scope: CoroutineScope, private val cancelsEarlier: Boolean) {
     val server = mutableMapOf<String, CompletableDeferred<Unit>>()
@@ -90,7 +92,7 @@ class CheckCodeTest {
     private suspend fun checkCounter(
         spec: Spec<Int> = counter,
         create: suspend () -> Counter = { Counter() },
-        observe: (Counter) -> Int = { it.value },
+        observe: suspend (Counter) -> Int = { it.value },
         addWhenFull: suspend (Counter) -> Unit = {},
         reset: suspend (Counter) -> Unit = { it.value = 0 },
     ) = spec.checkCode(create, observe) {
@@ -195,6 +197,51 @@ class CheckCodeTest {
         assertFailsWith<CancellationException> { runTest { checkCounter(reset = { throw CancellationException("no") }) } }
         assertFailsWith<CancellationException> { runTest { checkCounter(create = { throw CancellationException("no") }) } }
         assertFailsWith<CancellationException> { runTest { checkCounter(observe = { throw CancellationException("no") }) } }
+    }
+
+    /** Adds to [value] only when other coroutines get to run. */
+    private class LateCounter(private val scope: CoroutineScope) {
+        var value = 0
+        var copy = 0
+
+        fun add() {
+            scope.launch {
+                value++
+                copy++
+            }
+        }
+    }
+
+    private val addOnce = spec(0 to 0) {
+        action("add", { first == 0 }) { 1 to 1 }
+        mayStop { first == 1 }
+    }
+
+    private suspend fun TestScope.checkLate(observe: suspend (LateCounter) -> Pair<Int, Int>) =
+        addOnce.checkCode({ LateCounter(backgroundScope) }, observe) { on("add") { it.add() } }
+
+    @Test
+    fun observeSeesWhatOtherCoroutinesDidWhileItWaited() = runTest {
+        assertEquals("CODE_DIFFERS" to "code: (0, 0)", codeOf { checkLate { it.value to it.copy } })
+        assertEquals(2, checkLate { yield(); it.value to it.copy }.states)
+    }
+
+    @Test
+    fun observeThatWaitsBetweenTwoReadsMixesTwoMoments() = runTest {
+        val found = codeOf {
+            checkLate {
+                val value = it.value
+                yield()
+                value to it.copy
+            }
+        }
+        assertEquals("CODE_DIFFERS" to "code: (0, 1)", found)
+    }
+
+    @Test
+    fun observeThatNeverReturnsIsNeverAPass() {
+        assertFailsWith<TimeoutCancellationException> { runTest { checkCounter(observe = { withTimeout(10) { awaitCancellation() } }) } }
+        assertFailsWith<AssertionError> { runTest(timeout = 100.milliseconds) { checkCounter(observe = { awaitCancellation() }) } }
     }
 
     @Test

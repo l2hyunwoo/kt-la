@@ -4,7 +4,7 @@ import io.github.l2hyunwoo.ktla.CodeDriver
 import kotlin.coroutines.cancellation.CancellationException
 
 /** Takes new code along the shortest way to each transition, and compares the state at every step. */
-internal suspend fun <S : Any, C> Exploration<S>.runCode(create: suspend () -> C, observe: (C) -> S, driver: CodeDriver<C>) {
+internal suspend fun <S : Any, C> Exploration<S>.runCode(create: suspend () -> C, observe: suspend (C) -> S, driver: CodeDriver<C>) {
     requireDriver(driver)
     for (transition in transitions()) {
         val path = transition.path()

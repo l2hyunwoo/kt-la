@@ -25,12 +25,16 @@ public class Spec<S : Any> internal constructor(
      *
      * [create] makes new code in the initial state for each transition, and [observe] reads the state that the code shows.
      * Give each new code its own objects and coroutine scope, because what one run leaves behind can hide a bug in the next.
+     *
+     * [observe] may suspend. While it does, other coroutines run and can change the code, so read all values after the last
+     * suspension, or the result can mix two moments. If it never returns, the check never ends: `runTest` fails after its timeout.
+     *
      * Call this directly in the test body: a cancellation passes through it, and a `launch` around it would swallow that.
      * Only what the spec allows is tried. To check that the code refuses something, add an action that keeps the state.
      */
     public suspend fun <C> checkCode(
         create: suspend () -> C,
-        observe: (C) -> S,
+        observe: suspend (C) -> S,
         maxStates: Int = 1_000_000,
         drive: CodeDriver<C>.() -> Unit,
     ): CheckResult {
