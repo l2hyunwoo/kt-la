@@ -90,8 +90,8 @@ class FailureCodeTest {
         assertEquals(listOf("NOT_REPEATABLE", "in: add changes the state in place"), check { action("add") { apply { flags += "on" } } })
         assertEquals(listOf("NOT_REPEATABLE", "in: toggle changes the state in place"), check { action("toggle") { apply { if (!flags.add("on")) flags.remove("on") } } })
         assertEquals(listOf("NOT_REPEATABLE", "in: enabled changes the state in place"), check { action("open", { flags.add("on"); true }) { this } })
-        assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; always("rule") { flags.add("on") } })
-        assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; canReach("goal") { flags.add("on") } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: always, canReach or an earlier action changes the state in place"), check { action("stay") { this }; always("rule") { flags.add("on") } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: always, canReach or an earlier action changes the state in place"), check { action("stay") { this }; canReach("goal") { flags.add("on") } })
         assertEquals(listOf("NOT_REPEATABLE", "in: mayStop changes the state in place"), check { mayStop { flags.add("on") } })
         val inEventually = listOf("NOT_REPEATABLE", "in: eventually changes the state in place")
         assertEquals(inEventually, check { action("stay") { this }; eventually("goal", after = { flags.add("on") }) { true } })
@@ -106,7 +106,7 @@ class FailureCodeTest {
         assertEquals(listOf("NOT_REPEATABLE", "in: use 0 changes the state in place"), check { action("use 0") { used += 0; Ids(used.toMutableSet()) } })
         assertEquals(listOf("NOT_REPEATABLE", "in: toggle changes the state in place"), check { action("toggle") { toggle() } })
         assertEquals(listOf("NOT_REPEATABLE", "in: enabled changes the state in place"), check { action("toggle", { toggle(); true }) { this } })
-        assertEquals(listOf("NOT_REPEATABLE", "in: always or canReach changes the state in place"), check { action("stay") { this }; always("rule") { toggle(); true } })
+        assertEquals(listOf("NOT_REPEATABLE", "in: always, canReach or an earlier action changes the state in place"), check { action("stay") { this }; always("rule") { toggle(); true } })
     }
 
     @Test
@@ -165,12 +165,36 @@ class FailureCodeTest {
     }
 
     @Test
+    fun detectsAnOrderThatMattersOnlyLater() {
+        fun check(names: List<String>) = problem(initial = Room()) {
+            for (x in names) action("join $x", { !closed && x !in waiting }) { copy(waiting = waiting + x) }
+            action("prepare", { waiting.size == names.size && !ready }) { copy(ready = true) }
+            action("close", { !closed && ready && waiting.size == names.size }) { copy(closed = true) }
+            action("serve first", { closed && served == null }) { copy(served = waiting.first()) }
+            mayStop { served != null }
+        }.take(2)
+        val expected = listOf("NOT_REPEATABLE", "in: serve first gives different results for equal states")
+        assertEquals(expected, check(listOf("a", "b")))
+        assertEquals(expected, check(listOf("Aa", "BB")))
+        assertEquals(expected, check(listOf("a", "b", "c")))
+    }
+
+    @Test
     fun acceptsSetsBuiltInAnyOrder() {
         val checked = spec(emptySet<String>()) {
             for (x in listOf("a", "b", "c")) action("add $x", { x !in this }) { this + x }
             mayStop { size == 3 }
         }.check()
         assertEquals("PASSED: all 8 states, 12 transitions, depth 3", checked.toString())
+    }
+
+    @Test
+    fun acceptsSetsBuiltInAnyOrderInsideALoop() {
+        val checked = spec(Room()) {
+            for (x in listOf("a", "b", "c")) action("join $x", { x !in waiting }) { copy(waiting = waiting + x) }
+            action("toggle") { copy(ready = !ready) }
+        }.check()
+        assertEquals("PASSED: all 16 states, 40 transitions, depth 4", checked.toString())
     }
 
     @Test
@@ -197,6 +221,8 @@ class FailureCodeTest {
         assertEquals(listOf("BAD_SPEC", "duplicate or blank eventually: ''"), check { eventually("") { true } })
     }
 }
+
+private data class Room(val waiting: Set<String> = emptySet(), val ready: Boolean = false, val closed: Boolean = false, val served: String? = null)
 
 private data class Flags(val flags: MutableSet<String> = mutableSetOf())
 

@@ -9,19 +9,20 @@ internal class Exploration<S : Any>(
     private class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val action: String?) {
         /** What the state prints when it is found. Cleared after the visit, because the text of every state takes a lot of memory. */
         var text: String? = text
-        val textHash: Int = text.hashCode()
+
+        // String.hashCode is the same for "[Aa, BB]" and "[BB, Aa]".
+        val textHash: Long = text.fold(0L) { hash, char -> hash * 1_000_003 + char.code }
         val depth: Int = if (parent == null) 0 else parent.depth + 1
         var steps: List<Step> = emptyList()
         var after: BooleanArray = none
         var reached: BooleanArray = none
     }
 
-    /** A way to reach a state that equals the one at [known] but prints differently, such as a Set in another order. */
-    private class Lookalike<S>(val visit: Visit<S>, val known: Int)
-
     private val visits = mutableListOf<Visit<S>>()
     private val ids = hashMapOf<S, Int>()
-    private val lookalikes = mutableListOf<Lookalike<S>>()
+
+    /** For the index of an explored state, an equal state that prints differently, such as a Set in another order. */
+    private val lookalikes = mutableMapOf<Int, Visit<S>>()
     private val problems = mutableListOf<Problem>()
     private val broken = mutableSetOf<String>()
     private val reached = mutableSetOf<String>()
@@ -43,7 +44,7 @@ internal class Exploration<S : Any>(
             checked++
         }
 
-        lookalikes.distinctBy { it.known to it.visit.text }.forEach(::requireSameBehavior)
+        checkLookalikes()
         spec.canReach.filter { it.name !in reached }.forEach { problems += Problem(Code.NOT_REACHED, "state: ${it.name}") }
         spec.actions.filter { it.name !in happened }.forEach { problems += Problem(Code.NEVER_HAPPENS, "action: ${it.name}") }
         checkEventually()
@@ -72,7 +73,7 @@ internal class Exploration<S : Any>(
             }
         }
         spec.canReach.forEach { if (it.name !in reached && call(at, it.name) { it.holds(state) }) reached += it.name }
-        requireUnchanged("always or canReach")
+        requireUnchanged("always, canReach or an earlier action")
 
         if (spec.eventually.isNotEmpty()) {
             at.after = BooleanArray(spec.eventually.size) { i -> spec.eventually[i].let { call(at, it.name) { it.after(state) } } }
@@ -111,7 +112,8 @@ internal class Exploration<S : Any>(
         if (known != null && state === visits[known].state) return known
         val visit = Visit(state, state.toString(), parent, action)
         if (known != null) {
-            if (visit.textHash != visits[known].textHash) lookalikes += Lookalike(visit, known)
+            // The last one found differs most: the first ways to {a, b, c} give [a, b, c] and [a, c, b], and the last one [b, c, a].
+            if (visit.textHash != visits[known].textHash) lookalikes[known] = visit
             return known
         }
         ids[state] = visits.size
@@ -119,10 +121,27 @@ internal class Exploration<S : Any>(
         return visits.lastIndex
     }
 
-    /** Only the first of several equal states is explored, so the others must not lead anywhere else. */
-    private fun requireSameBehavior(lookalike: Lookalike<S>) {
-        val first = visits[lookalike.known]
-        val other = lookalike.visit
+    /**
+     * Only the first of several equal states is explored, so the others must not lead anywhere else.
+     * This follows one other state for each explored one, because a Set of n elements has n! orders.
+     */
+    private fun checkLookalikes() {
+        val queue = ArrayDeque(lookalikes.keys)
+        while (queue.isNotEmpty()) {
+            val known = queue.removeFirst()
+            val other = lookalikes.getValue(known)
+            requireSameBehavior(visits[known], other).forEach { (step, state) ->
+                val next = Visit(state, state.toString(), other, spec.actions[step.action].name)
+                if (step.to !in lookalikes && next.textHash != visits[step.to].textHash) {
+                    lookalikes[step.to] = next
+                    queue += step.to
+                }
+            }
+        }
+    }
+
+    /** Returns what each step of [first] makes of [other]. */
+    private fun requireSameBehavior(first: Visit<S>, other: Visit<S>): List<Pair<Step, S>> {
         fun <T> compare(name: String, block: S.() -> T): T {
             val result = call(other, name) { other.state.block() }
             if (result != call(first, name) { first.state.block() }) {
@@ -135,9 +154,9 @@ internal class Exploration<S : Any>(
             compare(it.name, it.after)
             compare(it.name, it.reached)
         }
-        val possible = spec.actions.filter { compare(it.name, it.enabled) }
-        possible.forEach { compare(it.name, it.next) }
-        if (possible.isEmpty()) compare("mayStop") { spec.mayStop.any { it(this) } }
+        spec.actions.forEach { compare(it.name, it.enabled) }
+        if (first.steps.isEmpty()) compare("mayStop") { spec.mayStop.any { it(this) } }
+        return first.steps.map { step -> spec.actions[step.action].let { step to compare(it.name, it.next) } }
     }
 
     /** Uses only the answers that [visit] stored, so it never runs a condition again. */
@@ -198,7 +217,6 @@ internal class Exploration<S : Any>(
     private fun requireNames(kind: String, names: List<String>) {
         val bad = names.firstOrNull { name -> name.isBlank() || names.count { it == name } > 1 } ?: return
         stop(Code.BAD_SPEC, "duplicate or blank $kind: '$bad'")
-    }
 
     private fun stop(code: Code, details: String): Nothing {
         problems.add(0, Problem(code, details))
