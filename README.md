@@ -29,7 +29,7 @@ kotlin {
 }
 ```
 
-In an Android or JVM module, use `testImplementation("io.github.l2hyunwoo:kt-la:0.1.0")`.
+In an Android or JVM module, use `testImplementation("io.github.l2hyunwoo:kt-la:0.1.0")`. For instrumented tests, use `androidTestImplementation`.
 
 Targets: `jvm` (Java 11 or later), `macosArm64`, `iosArm64`, `iosSimulatorArm64`. Built with Kotlin 2.3.21. The only dependency is the Kotlin standard library.
 
@@ -112,7 +112,9 @@ PASSED: all 8 states, 9 transitions, depth 4
 
 ## Check the real code
 
-The spec is right now, but is the app? This view model is typical:
+The spec is right now, but is the app? Only the spec must be pure. The code that you check may keep state and have side effects, for example write to a database, if `create` starts each run from the same state.
+
+This view model is typical:
 
 ```kotlin
 class SearchViewModel(
@@ -200,6 +202,11 @@ PASSED: all 8 states, 9 transitions, depth 4
 - Finish asynchronous work inside `on`, for example with `runCurrent()`. The state is compared right after `on` returns.
 - `observe` may suspend, but other coroutines run while it waits. Read all values after the last suspension, or the result can mix two moments.
 - Every transition runs from the start, so a spec with thousands of steps in a row takes long.
+
+On Android, `checkCode` works in JVM tests, in Robolectric tests and in instrumented tests (`androidTest`). We tried version 0.1.0 with Robolectric and on an Android 16 emulator: one test used Room and DataStore, the other a Compose screen whose activity is recreated. We have not tried it on a real device or in a production app. Opening a screen for every transition takes much longer on an emulator than with Robolectric.
+
+- `checkCode` does not close what a run opened, such as a database. Close it at the start of the next `create`.
+- `runTest` fails after 60 seconds by default. For a long check, raise its `timeout` or use `runBlocking`.
 
 ## Find a gap before you write the code
 

@@ -29,7 +29,7 @@ kotlin {
 }
 ```
 
-Android나 JVM 모듈에서는 `testImplementation("io.github.l2hyunwoo:kt-la:0.1.0")`을 씁니다.
+Android나 JVM 모듈에서는 `testImplementation("io.github.l2hyunwoo:kt-la:0.1.0")`을 씁니다. 계측 테스트에서는 `androidTestImplementation`을 씁니다.
 
 지원 대상은 `jvm`(Java 11 이상), `macosArm64`, `iosArm64`, `iosSimulatorArm64`입니다. Kotlin 2.3.21로 빌드했습니다. 의존성은 Kotlin 표준 라이브러리뿐입니다.
 
@@ -112,7 +112,9 @@ PASSED: all 8 states, 9 transitions, depth 4
 
 ## 실제 코드 확인하기
 
-스펙은 이제 맞습니다. 앱도 맞을까요? 흔히 보는 `ViewModel`입니다.
+스펙은 이제 맞습니다. 앱도 맞을까요? 순수해야 하는 것은 스펙뿐입니다. 검사하는 코드는 상태를 갖거나 데이터베이스에 쓰는 것 같은 부수 효과가 있어도 됩니다. 다만 `create`가 매번 같은 상태에서 시작하게 해야 합니다.
+
+흔히 보는 `ViewModel`입니다.
 
 ```kotlin
 class SearchViewModel(
@@ -200,6 +202,11 @@ PASSED: all 8 states, 9 transitions, depth 4
 - 비동기 작업은 `on` 안에서 끝내세요. 예를 들어 `runCurrent()`를 씁니다. `on`이 끝나면 바로 상태를 비교합니다.
 - `observe`는 일시 중단해도 되지만, 기다리는 동안 다른 코루틴이 실행됩니다. 마지막 중단이 끝난 뒤에 모든 값을 읽으세요. 그러지 않으면 두 순간의 값이 섞일 수 있습니다.
 - 전이마다 처음부터 실행하므로, 수천 단계가 이어지는 스펙은 오래 걸립니다.
+
+Android에서 `checkCode`는 JVM 테스트, Robolectric 테스트, 계측 테스트(`androidTest`)에서 쓸 수 있습니다. 0.1.0을 Robolectric과 Android 16 에뮬레이터에서 돌려 보았습니다. 한 테스트는 Room과 DataStore를, 다른 테스트는 Activity를 다시 만드는 Compose 화면을 검사했습니다. 실기기와 실제 서비스 중인 앱에서는 돌려 보지 않았습니다. 전이마다 화면을 새로 열면 에뮬레이터에서는 Robolectric보다 훨씬 오래 걸립니다.
+
+- `checkCode`는 실행하면서 연 데이터베이스 같은 것을 닫지 않습니다. 다음 `create`를 시작할 때 닫으세요.
+- `runTest`는 기본으로 60초가 지나면 실패합니다. 오래 걸리는 확인에서는 `timeout`을 늘리거나 `runBlocking`을 쓰세요.
 
 ## 코드를 쓰기 전에 빈틈 찾기
 
