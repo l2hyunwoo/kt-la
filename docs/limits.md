@@ -15,7 +15,8 @@ The [readme](../README.md#what-a-pass-does-not-prove) has the short version. Thi
 ## The code
 
 - Work that is still running when `on` and `observe` return is not seen. If `observe` waits, it can hide that the screen was wrong for a moment, and if it reads values before and after it waits, the result can mix two moments.
-- Each transition runs along one shortest way. A bug that needs another way, and that `observe` does not show, can be missed.
+- Each transition runs along its shortest way and once more in a long run. A bug that needs another way, and that `observe` does not show, can be missed. With `fewStarts` there is only the long run, and an earlier step can hide a bug. See [states that look the same](real-code.md#states-that-look-the-same).
+- The order that a failure of the long run shows is not always the shortest one.
 - Only actions that the spec allows are tried. To check that the code refuses something, add an action that keeps the state.
 - `guaranteed` and `eventually` are not checked in the code.
 - A bug can stay hidden if runs share something, such as a coroutine scope that one of them cancels.
