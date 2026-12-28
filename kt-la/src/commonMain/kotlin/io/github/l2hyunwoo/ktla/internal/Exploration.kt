@@ -1,7 +1,7 @@
 package io.github.l2hyunwoo.ktla.internal
 
 import io.github.l2hyunwoo.ktla.Action
-import io.github.l2hyunwoo.ktla.Checked
+import io.github.l2hyunwoo.ktla.CheckResult
 import io.github.l2hyunwoo.ktla.Goal
 import io.github.l2hyunwoo.ktla.SpecBuilder
 
@@ -25,7 +25,7 @@ internal class Exploration<S : Any>(
     private var stuck = false
     private var transitions = 0
 
-    fun run(): Checked {
+    fun run(): CheckResult {
         requireNames("action", spec.actions.map { it.name })
         requireNames("always", spec.always.map { it.name })
         requireNames("canReach", spec.canReach.map { it.name })
@@ -44,7 +44,7 @@ internal class Exploration<S : Any>(
         spec.actions.filter { it.name !in happened }.forEach { report.add(Code.NEVER_HAPPENS, "action: ${it.name}") }
         checkGoals(spec, visits, report)
         report.failIfAny()
-        return Checked(visits.size, transitions, visits.last().depth, comparedEveryOrder = !lookalikes.skippedSome)
+        return CheckResult(visits.size, transitions, visits.last().depth, comparedEveryOrder = !lookalikes.skippedSome)
     }
 
     private fun requireNames(kind: String, names: List<String>) {

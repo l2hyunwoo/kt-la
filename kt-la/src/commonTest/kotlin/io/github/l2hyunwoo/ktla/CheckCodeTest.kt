@@ -41,7 +41,7 @@ class CheckCodeTest {
         return error.message!!.substringBefore("\ndo: ")
     }
 
-    private suspend fun TestScope.checkSearch(cancelsEarlier: Boolean, ran: MutableSet<Pair<Search, String>> = mutableSetOf()): Checked =
+    private suspend fun TestScope.checkSearch(cancelsEarlier: Boolean, ran: MutableSet<Pair<Search, String>> = mutableSetOf()): CheckResult =
         searchSpec().checkCode(create = { SearchScreen(backgroundScope, cancelsEarlier) }, observe = { it.show() }) {
             fun step(name: String, run: (SearchScreen) -> Unit) = on(name) {
                 ran += it.show() to name

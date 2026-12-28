@@ -12,12 +12,13 @@ import io.github.l2hyunwoo.ktla.internal.runCode
 public fun <S : Any> spec(initial: S, vararg otherInitial: S, build: SpecBuilder<S>.() -> Unit): Spec<S> =
     Spec(listOf(initial) + otherInitial, SpecBuilder<S>().apply(build).apply { closed = true })
 
+/** A description of a system. Make one with [spec]. */
 public class Spec<S : Any> internal constructor(
     private val initial: List<S>,
     private val definition: SpecBuilder<S>,
 ) {
     /** Visits every reachable state, or throws [SpecError] with the shortest order of actions that leads to each problem. */
-    public fun check(maxStates: Int = 1_000_000): Checked = Exploration(initial, definition, maxStates).run()
+    public fun check(maxStates: Int = 1_000_000): CheckResult = Exploration(initial, definition, maxStates).run()
 
     /**
      * Does [check], then drives real code through every transition of the spec and compares the states.
@@ -32,7 +33,7 @@ public class Spec<S : Any> internal constructor(
         observe: (C) -> S,
         maxStates: Int = 1_000_000,
         drive: CodeDriver<C>.() -> Unit,
-    ): Checked {
+    ): CheckResult {
         val exploration = Exploration(initial, definition, maxStates)
         val checked = exploration.run()
         exploration.runCode(create, observe, CodeDriver<C>().apply(drive).apply { closed = true })
