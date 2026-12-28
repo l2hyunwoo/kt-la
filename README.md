@@ -68,7 +68,7 @@ Add `delivery == Delivery.Ready` to the condition of `refund`, and the test prin
 | `always(rule) { }` | Must hold in every state. |
 | `canReach(name) { }` | Must hold in at least one state, so that rules do not pass only because the spec is too narrow. |
 | `eventually(name, after) { }` | Once `after` holds, this must hold then or later. |
-| `mayStop { }` | States where it is fine that nothing more can happen. Any other such state is a failure. |
+| `mayStop { }` | States where it is fine that no action can change the state any more. Any other such state is a failure. |
 
 ## Check that something ends
 
@@ -116,7 +116,7 @@ fun codeFollowsSpec() = runTest {
 | Code | Meaning |
 |---|---|
 | `RULE_BROKEN` | A state breaks an `always` rule. |
-| `STUCK` | Nothing more can happen, and `mayStop` does not allow it. |
+| `STUCK` | No action can change the state any more, and `mayStop` does not allow it. |
 | `NOT_REACHED` | No state satisfies a `canReach`, or the `after` of an `eventually`. |
 | `NEVER_HAPPENS` | An action is not possible in any state. |
 | `MAY_NEVER_END` | An `eventually` may never come true. |

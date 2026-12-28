@@ -33,6 +33,16 @@ class FailureCodeTest {
     }
 
     @Test
+    fun actionsThatKeepTheStateDoNotHideThatItIsStuck() {
+        val found = problem(initial = 0) {
+            action("add", { this < 1 }) { this + 1 }
+            action("tap again") { this }
+        }
+        assertEquals(listOf("STUCK", "order:", "  start: 0", "  1. add: 1"), found)
+        assertEquals(2, spec(0) { action("add", { this < 1 }) { this + 1 }; action("tap again") { this }; mayStop { this == 1 } }.check().states)
+    }
+
+    @Test
     fun anyMayStopAllowsTheEnd() {
         val checked = spec(0) {
             action("add", { this == 0 }) { 1 }
@@ -47,6 +57,7 @@ class FailureCodeTest {
         val found = assertFailsWith<SpecError> {
             spec(0, 5) {
                 action("stay") { this }
+                mayStop { true }
                 always("below 5") { this < 5 }
             }.check()
         }
@@ -57,6 +68,7 @@ class FailureCodeTest {
     fun reportsStatesNeverReachedAndActionsThatNeverHappen() {
         val found = problems(initial = 0) {
             action("stay") { this }
+            mayStop { true }
             action("jump", { this == 5 }) { 6 }
             canReach("six") { this == 6 }
         }
@@ -67,6 +79,7 @@ class FailureCodeTest {
     fun reportsEventuallyThatNeverStarts() {
         val found = problem(initial = 0) {
             action("stay") { this }
+            mayStop { true }
             eventually("goal", after = { this == 5 }) { false }
         }
         assertEquals(listOf("NOT_REACHED", "goal: goal", "state: its `after` is never true"), found)

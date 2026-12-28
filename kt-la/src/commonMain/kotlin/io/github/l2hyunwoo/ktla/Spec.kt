@@ -80,7 +80,7 @@ public class SpecBuilder<S : Any> internal constructor() {
         eventually += Goal(name, after, reached)
     }
 
-    /** States where it is fine that nothing more can happen. Without it, every such state is a problem. */
+    /** States where it is fine that no action can change the state any more. Without it, every such state is a problem. */
     public fun mayStop(state: S.() -> Boolean) {
         requireOpen()
         mayStop += state

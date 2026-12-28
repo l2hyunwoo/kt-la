@@ -59,7 +59,7 @@ Each problem starts with a code. `order:` is the shortest way there.
 | Code | What to do |
 |---|---|
 | `RULE_BROKEN` | Show the order and ask what should happen. Then change the action that the user decided on. |
-| `STUCK` | Ask if the flow may end here. If yes, add it to `mayStop`. If no, an action is missing. |
+| `STUCK` | No action can change the state any more. Ask if the flow may end here. If yes, add it to `mayStop`. If no, an action is missing. |
 | `NOT_REACHED` | An action is missing or its `enabled` is too strict. For `goal:`, the `after` never holds. |
 | `NEVER_HAPPENS` | Fix the `enabled` of the action, or remove the action. |
 | `MAY_NEVER_END` | Read `then:`. Ask which actions certainly happen, or add the missing limit or timeout. |

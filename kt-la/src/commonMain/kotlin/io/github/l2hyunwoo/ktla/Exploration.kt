@@ -89,7 +89,7 @@ internal class Exploration<S : Any>(
             Step(spec.actions.indexOf(action), add(next[i], at, action.name))
         }
 
-        if (possible.isEmpty() && !stuck) {
+        if (!stuck && movesFrom(at).isEmpty()) {
             val mayStop = spec.mayStop.any { call(at, "mayStop") { it(state) } }
             requireUnchanged("mayStop")
             if (!mayStop) {
@@ -175,7 +175,7 @@ internal class Exploration<S : Any>(
             compare(it.name, it.reached)
         }
         spec.actions.forEach { compare(it.name, it.enabled) }
-        if (first.steps.isEmpty()) compare("mayStop") { spec.mayStop.any { it(this) } }
+        if (movesFrom(first).isEmpty()) compare("mayStop") { spec.mayStop.any { it(this) } }
         return first.steps.map { step -> spec.actions[step.action].let { step to compare(it.name, it.next) } }
     }
 
@@ -214,6 +214,7 @@ internal class Exploration<S : Any>(
             avoided.map { "  ${it.name} is guaranteed only while it can change the state, and here it sometimes cannot" }).joinToString("\n")
     }
 
+    /** The actions that change the state. An action that keeps it is not progress. */
     private fun movesFrom(visit: Visit<S>): List<Action<S>> = visit.steps.filter { visits[it.to] !== visit }.map { spec.actions[it.action] }
 
     private fun lines(steps: List<Step>, before: Int): List<String> =

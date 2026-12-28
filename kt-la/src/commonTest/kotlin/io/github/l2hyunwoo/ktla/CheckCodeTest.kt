@@ -149,6 +149,7 @@ class CheckCodeTest {
         val spec = spec(start) {
             action("turn on", { !on }) { copy(on = true) }
             action("ignored") { this }
+            mayStop { true }
         }
         val error = assertFailsWith<SpecError> {
             spec.checkCode({ arrayOf(start) }, { it[0] }) {
@@ -162,7 +163,7 @@ class CheckCodeTest {
     @Test
     fun rejectsOnInsideOn() = runTest {
         val error = assertFailsWith<SpecError> {
-            spec(0) { action("stay") { this } }.checkCode({ Counter() }, { it.value }) {
+            spec(0) { action("stay") { this }; mayStop { true } }.checkCode({ Counter() }, { it.value }) {
                 val driver = this
                 on("stay") { driver.on("stay") {} }
             }
@@ -208,7 +209,7 @@ class CheckCodeTest {
         val all = listOf("add", "reset", "add when full")
         assertEquals("BAD_SPEC\nno on(\"reset\")\non(\"rest\") is not an action of the spec", badSpec { listOf("add", "rest", "add when full").forEach { on(it) {} } })
         assertEquals("BAD_SPEC\non(\"add\") is written twice", badSpec { (all + "add").forEach { on(it) {} } })
-        val twoStarts = spec(0, 1) { action("stay") { this } }
+        val twoStarts = spec(0, 1) { action("stay") { this }; mayStop { true } }
         assertEquals("BAD_SPEC\ncheckCode needs one initial state, but the spec has 2", badSpec(twoStarts) { on("stay") {} })
         assertEquals(0, created)
     }

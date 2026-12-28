@@ -83,6 +83,7 @@ class EventuallyTest {
             "MAY_NEVER_END\ngoal: ends\norder:\n  start: 0\nthen: waiting since the start, it can stay here forever, nothing can change this state",
             problem(0) {
                 action("wait", guaranteed = true) { this }
+                mayStop { true }
                 eventually("ends") { this == 1 }
             },
         )
