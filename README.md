@@ -24,6 +24,8 @@ Targets: `jvm` (Java 11 or later), `macosArm64`, `iosArm64`, `iosSimulatorArm64`
 
 ## Write a spec
 
+The examples leave out imports and the test class. `spec` is in the package `io.github.l2hyunwoo.ktla`. Put each `@Test` function in a class, and add `kotlin("test")` to the test dependencies.
+
 A user types `c` in a search box and then quickly `ca`. What is on the screen if the answer to `c` arrives last?
 
 Write down the state, what can happen, and the rule. `waiting` holds the texts that have no answer yet.
