@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 /** Keeps the code and the output in the readmes and in the skill the same as the real ones in this folder. */
 class DocsTest {
-    private val readmes = listOf("README.md").associateWith { File("../$it").readText() }
+    private val readmes = listOf("README.md", "README.ko.md").associateWith { File("../$it").readText() }
     private val skill = File("../skills/kt-la/SKILL.md").readText()
 
     private fun blocks(text: String, language: String) =
