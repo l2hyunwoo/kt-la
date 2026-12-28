@@ -135,6 +135,31 @@ class CheckCodeTest {
     }
 
     @Test
+    fun checksTheInitialStateOfEveryRun() = runTest {
+        var shown = 0
+        val error = assertFailsWith<SpecError> { checkCounter(observe = { if (++shown == 2) 9 else it.value }) }
+        assertEquals("CODE_DIFFERS\norder:\n  start: 0\ncode: 9", problem(error))
+    }
+
+    private data class Items(val items: MutableList<Int> = mutableListOf(), val on: Boolean = false)
+
+    @Test
+    fun rejectsCodeThatChangesTheStatesOfTheSpec() = runTest {
+        val start = Items()
+        val spec = spec(start) {
+            action("turn on", { !on }) { copy(on = true) }
+            action("ignored") { this }
+        }
+        val error = assertFailsWith<SpecError> {
+            spec.checkCode({ arrayOf(start) }, { it[0] }) {
+                on("turn on") { it[0] = it[0].copy(on = true) }
+                on("ignored") { it[0].items += 1 }
+            }
+        }
+        assertEquals(listOf("NOT_REPEATABLE", "in: the code changes a state of the spec in place"), problem(error).lines().take(2))
+    }
+
+    @Test
     fun rejectsOnInsideOn() = runTest {
         val error = assertFailsWith<SpecError> {
             spec(0) { action("stay") { this } }.checkCode({ Counter() }, { it.value }) {

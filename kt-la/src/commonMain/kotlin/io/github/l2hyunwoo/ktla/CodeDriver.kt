@@ -31,6 +31,7 @@ internal suspend fun <S : Any, C> Exploration<S>.runCode(create: suspend () -> C
             if (at.state != shown) codeDiffers(at, "$shown")
         }
     }
+    requireStatesUnchanged()
 }
 
 private suspend fun <S : Any, T> Exploration<S>.attempt(at: Visit<S>, failure: String, block: suspend () -> T): T =

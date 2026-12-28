@@ -114,6 +114,12 @@ internal class Exploration<S : Any>(
         if (wrong.isNotEmpty()) stop(Code.BAD_SPEC, wrong.joinToString("\n"))
     }
 
+    /** Code that changes an object of a spec state would otherwise always agree with it. */
+    fun requireStatesUnchanged() {
+        val changed = visits.firstOrNull { textHash(it.state.toString()) != it.textHash } ?: return
+        stop(Code.NOT_REPEATABLE, "in: the code changes a state of the spec in place\nstate: ${changed.state}")
+    }
+
     fun codeDiffers(at: Visit<S>, code: String): Nothing = stop(Code.CODE_DIFFERS, "${order(at)}\ncode: $code")
 
     private fun add(state: S, parent: Visit<S>?, action: String?): Int {
@@ -251,10 +257,12 @@ internal class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val a
     /** What the state prints when it is found. Cleared after the visit, because the text of every state takes a lot of memory. */
     var text: String? = text
 
-    // String.hashCode is the same for "[Aa, BB]" and "[BB, Aa]".
-    val textHash: Long = text.fold(0L) { hash, char -> hash * 1_000_003 + char.code }
+    val textHash: Long = textHash(text)
     val depth: Int = if (parent == null) 0 else parent.depth + 1
     var steps: List<Step> = emptyList()
     var after: BooleanArray = none
     var reached: BooleanArray = none
 }
+
+// String.hashCode is the same for "[Aa, BB]" and "[BB, Aa]".
+private fun textHash(text: String): Long = text.fold(0L) { hash, char -> hash * 1_000_003 + char.code }

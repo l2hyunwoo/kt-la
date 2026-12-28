@@ -20,6 +20,8 @@ public class Spec<S : Any> internal constructor(
      * Does [check], then drives real code through every transition of the spec and compares the states.
      *
      * [create] makes new code in the initial state for each transition, and [observe] reads the state that the code shows.
+     * Give each new code its own objects and coroutine scope, because what one run leaves behind can hide a bug in the next.
+     * Call this directly in the test body: a cancellation passes through it, and a `launch` around it would swallow that.
      * Only what the spec allows is tried. To check that the code refuses something, add an action that keeps the state.
      */
     public suspend fun <C> checkCode(
