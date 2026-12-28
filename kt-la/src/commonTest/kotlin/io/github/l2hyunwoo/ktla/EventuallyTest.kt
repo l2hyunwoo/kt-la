@@ -123,7 +123,7 @@ class EventuallyTest {
               1. on: 1
               2. away: 2
               3. back: 0
-              finish is guaranteed only while it stays possible, and here it does not
+              finish is guaranteed only while it can change the state, and here it sometimes cannot
             """.trimIndent(),
             found,
         )
@@ -143,7 +143,7 @@ class EventuallyTest {
             then: waiting since the start, these steps can repeat forever
               1. on: 1
               2. off: 0
-              finish is guaranteed only while it stays possible, and here it does not
+              finish is guaranteed only while it can change the state, and here it sometimes cannot
             """.trimIndent(),
             found.substringAfter("start: 0\n"),
         )
@@ -221,6 +221,15 @@ class EventuallyTest {
         assertEquals(listOf(3, 4, 5), steps(graph(*afterLateStart, after = setOf(0, 6), reached = setOf(1, 2))))
         val twoLateStarts = arrayOf(0 to 1, 1 to 2, 2 to 3, 3 to 4, 1 to 5, 5 to 6)
         assertEquals(listOf(1, 5, 6), steps(graph(*twoLateStarts, after = setOf(2, 6), reached = setOf(1, 5))))
+    }
+
+    @Test
+    fun saysSinceWhenTheGoalWaits() {
+        fun since(after: Set<Int>, reached: Set<Int>) =
+            problem(graph(0 to 1, 1 to 2, 2 to 3, after = after, reached = reached)).substringAfter("waiting since ").substringBefore(",")
+        assertEquals("the start", since(after = setOf(0, 1, 2, 3), reached = setOf(9)))
+        assertEquals("step 1", since(after = setOf(1, 3), reached = setOf(0)))
+        assertEquals("step 2", since(after = setOf(0, 2, 3), reached = setOf(1)))
     }
 
     @Test

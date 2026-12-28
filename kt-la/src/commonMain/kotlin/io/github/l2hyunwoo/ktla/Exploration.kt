@@ -171,15 +171,18 @@ internal class Exploration<S : Any>(
                 return@forEachIndexed
             }
             val run = runs.find(after, BooleanArray(visits.size) { visits[it].reached[i] }) ?: return@forEachIndexed
-            problems += Problem(Code.MAY_NEVER_END, "goal: ${goal.name}\n${describe(run)}")
+            problems += Problem(Code.MAY_NEVER_END, "goal: ${goal.name}\n${describe(run, i)}")
         }
     }
 
-    private fun describe(run: EndlessRun): String {
+    private fun describe(run: EndlessRun, goal: Int): String {
         val start = visits[run.start]
         val end = visits[run.path.lastOrNull()?.to ?: run.start]
         val into = listOf(order(start)) + lines(run.path, start.depth)
-        val since = if (start.depth == 0) "the start" else "step ${start.depth}"
+        val states = pathTo(start) + run.path.map { visits[it.to] }
+        val lastReached = states.indexOfLast { it.reached[goal] }
+        val waiting = states.withIndex().first { (step, visit) -> step > lastReached && visit.after[goal] }.index
+        val since = if (waiting == 0) "the start" else "step $waiting"
         if (run.loop.isEmpty()) {
             val possible = movesFrom(end)
             val why = if (possible.isEmpty()) "nothing can change this state" else "none of these is guaranteed: ${possible.joinToString { it.name }}"
@@ -188,7 +191,7 @@ internal class Exploration<S : Any>(
         val taken = run.loop.map { spec.actions[it.action] }
         val avoided = run.loop.flatMap { movesFrom(visits[it.to]) }.distinct().filter { it.guaranteed && it !in taken }
         return (into + "then: waiting since $since, these steps can repeat forever" + lines(run.loop, start.depth + run.path.size) +
-            avoided.map { "  ${it.name} is guaranteed only while it stays possible, and here it does not" }).joinToString("\n")
+            avoided.map { "  ${it.name} is guaranteed only while it can change the state, and here it sometimes cannot" }).joinToString("\n")
     }
 
     private fun movesFrom(visit: Visit<S>): List<Action<S>> = visit.steps.filter { visits[it.to] !== visit }.map { spec.actions[it.action] }
@@ -207,16 +210,17 @@ internal class Exploration<S : Any>(
         if (!same) stop(Code.NOT_REPEATABLE, "in: ${action.name} gives a different result each time\n${order(at)}")
     }
 
-    private fun order(at: Visit<S>): String {
-        val path = generateSequence(at) { it.parent }.toList().asReversed()
-        return path.withIndex().joinToString("\n", prefix = "order:\n") { (step, visit) ->
+    private fun pathTo(at: Visit<S>): List<Visit<S>> = generateSequence(at) { it.parent }.toList().asReversed()
+
+    private fun order(at: Visit<S>): String =
+        pathTo(at).withIndex().joinToString("\n", prefix = "order:\n") { (step, visit) ->
             if (visit.action == null) "  start: ${visit.state}" else "  $step. ${visit.action}: ${visit.state}"
         }
-    }
 
     private fun requireNames(kind: String, names: List<String>) {
         val bad = names.firstOrNull { name -> name.isBlank() || names.count { it == name } > 1 } ?: return
         stop(Code.BAD_SPEC, "duplicate or blank $kind: '$bad'")
+    }
 
     private fun stop(code: Code, details: String): Nothing {
         problems.add(0, Problem(code, details))
