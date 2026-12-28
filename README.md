@@ -147,6 +147,10 @@ fun codeFollowsSpec() = runTest {
 - A bug can stay hidden if runs share something, such as a coroutine scope that one of them cancels.
 - Cancellation passes through `checkCode` unchanged. If something hides it, such as a `launch`, the check did not finish but the test passes.
 
+## Use it with a coding agent
+
+[`skills/kt-la/SKILL.md`](skills/kt-la/SKILL.md) teaches a coding agent to turn requirements into a spec, to ask you about the cases that they do not decide, and not to weaken a rule to get a pass. Copy the `skills/kt-la` folder into the skills folder of your project, such as `.claude/skills`.
+
 ## License
 
 [Apache License 2.0](LICENSE)
