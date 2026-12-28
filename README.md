@@ -1,7 +1,5 @@
 # kt-la
 
-**This library is not published yet.** The install code below does not work until version 0.1.0 is on Maven Central.
-
 Write down in Kotlin what your app can be, what can happen, and what must always be true. kt-la then visits every state that the spec can reach and shows the shortest way to break a rule. It has the same purpose as [TLA+](https://lamport.azurewebsites.net/tla/tla.html), but you do not write TLA+ syntax: a spec is plain Kotlin and runs as a unit test. kt-la is a separate project and does not read or write TLA+ files.
 
 - Find gaps in a design before you write the code.
