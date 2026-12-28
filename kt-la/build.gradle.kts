@@ -1,14 +1,21 @@
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 
 plugins {
     alias(libs.plugins.kotlinMultiplatform)
+    alias(libs.plugins.mavenPublish)
 }
 
 group = "io.github.l2hyunwoo"
-version = "0.1.0-SNAPSHOT"
+version = "0.1.0"
 
 kotlin {
     explicitApi()
+
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation {
+        enabled = true
+    }
 
     jvm {
         compilerOptions {
@@ -24,6 +31,38 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
+        }
+    }
+}
+
+mavenPublishing {
+    publishToMavenCentral()
+    // Without a key this allows publishToMavenLocal. Maven Central refuses unsigned files.
+    if (providers.gradleProperty("signingInMemoryKey").isPresent) signAllPublications()
+
+    pom {
+        name = "kt-la"
+        description = "Checks every reachable state of a spec written in Kotlin, and checks that real code follows it."
+        inceptionYear = "2026"
+        url = "https://github.com/l2hyunwoo/kt-la"
+        licenses {
+            license {
+                name = "The Apache License, Version 2.0"
+                url = "https://www.apache.org/licenses/LICENSE-2.0.txt"
+                distribution = "repo"
+            }
+        }
+        developers {
+            developer {
+                id = "l2hyunwoo"
+                name = "HyunWoo Lee"
+                url = "https://github.com/l2hyunwoo"
+            }
+        }
+        scm {
+            url = "https://github.com/l2hyunwoo/kt-la"
+            connection = "scm:git:https://github.com/l2hyunwoo/kt-la.git"
+            developerConnection = "scm:git:ssh://git@github.com/l2hyunwoo/kt-la.git"
         }
     }
 }
