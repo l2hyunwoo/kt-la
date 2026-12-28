@@ -1,5 +1,6 @@
 package io.github.l2hyunwoo.ktla
 
+/** The parts of a spec: what can happen, and what must be true. */
 public class SpecBuilder<S : Any> internal constructor() {
     internal val actions = mutableListOf<Action<S>>()
     internal val always = mutableListOf<Condition<S>>()
@@ -21,16 +22,16 @@ public class SpecBuilder<S : Any> internal constructor() {
         actions += Action(name, enabled, guaranteed, next)
     }
 
-    /** A rule that must hold in every reachable state. */
-    public fun always(rule: String, holds: S.() -> Boolean) {
+    /** A rule: [holds] must be true in every reachable state. */
+    public fun always(name: String, holds: S.() -> Boolean) {
         requireOpen()
-        always += Condition(rule, holds)
+        always += Condition(name, holds)
     }
 
-    /** Must hold in at least one reachable state, so that rules cannot pass because the spec is too narrow. */
-    public fun canReach(name: String, state: S.() -> Boolean) {
+    /** [holds] must be true in at least one reachable state, so that rules cannot pass because the spec is too narrow. */
+    public fun canReach(name: String, holds: S.() -> Boolean) {
         requireOpen()
-        canReach += Condition(name, state)
+        canReach += Condition(name, holds)
     }
 
     /**
@@ -43,10 +44,10 @@ public class SpecBuilder<S : Any> internal constructor() {
         eventually += Goal(name, after, reached)
     }
 
-    /** States where it is fine that no action can change the state any more. Without it, every such state is a problem. */
-    public fun mayStop(state: S.() -> Boolean) {
+    /** Where [holds] is true, it is fine that no action can change the state any more. Every other such state is a problem. */
+    public fun mayStop(holds: S.() -> Boolean) {
         requireOpen()
-        mayStop += state
+        mayStop += holds
     }
 }
 
