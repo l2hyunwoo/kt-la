@@ -5,6 +5,8 @@
   </picture>
 </h1>
 
+English | [한국어](README.ko.md)
+
 Write a spec in Kotlin: the states your app can be in, what can happen, and what must always be true. kt-la then visits every state that the spec can reach, whatever the order of events, and shows the shortest way to break a rule.
 
 A spec is plain Kotlin and runs as a unit test.

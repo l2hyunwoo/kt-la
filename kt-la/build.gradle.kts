@@ -37,7 +37,7 @@ kotlin {
 
 tasks.named("jvmTest") {
     // DocsTest compares these with real code and output.
-    inputs.files(rootProject.file("README.md"), rootProject.file("skills")).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(rootProject.file("README.md"), rootProject.file("README.ko.md"), rootProject.file("skills")).withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
 mavenPublishing {
