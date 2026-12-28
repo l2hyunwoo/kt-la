@@ -135,6 +135,7 @@ class ReadTlcGraphTest {
             "CONSTANT C = \"(*\"\nSYMMETRY S",
             "SPECIFICATION Spec\r\nSYMMETRY\r\nS",
             "SYMMETRY(* why *)S",
+            "\\* old Mac\rSYMMETRY S",
         )) withFile(config) { file ->
             assertContains(assertFailsWith<IllegalArgumentException>(config) { Graphs("Small").read(file) { it } }.message!!, "Remove SYMMETRY")
         }
@@ -149,6 +150,17 @@ class ReadTlcGraphTest {
     fun refusesARunThatWentOnAfterAnError() {
         val message = refusal(Graphs("QueueContinued", "Queue", "QueueStopped", options = listOf("-continue")))
         assertContains(message, "Error: Invariant FirstWaits is violated.")
+    }
+
+    @Test
+    fun refusesTheOutputOfToolMode() {
+        assertContains(refusal(Graphs("QueueTool", "Queue", "QueueStopped", options = listOf("-continue", "-tool"))), "Run TLC without -tool")
+    }
+
+    @Test
+    fun hasNoArgumentsIfTheyComeFromAVariable() {
+        val action = Graphs("Argument").read { it }.actions.single()
+        assertEquals("Send" to emptyList<Any>(), action.name to action.arguments)
     }
 
     @Test

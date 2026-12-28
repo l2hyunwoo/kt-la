@@ -14,6 +14,8 @@ for config in Queue QueueSymmetry QueueView QueueStopped; do run "$1" Queue $con
 for config in Small SmallTwo SmallJump SmallNear SmallAlias; do run "$1" Small $config $config dot,actionlabels; done
 run "$1" Values Values Values dot,actionlabels
 run "$1" Queue QueueStopped QueueContinued dot,actionlabels -continue
+run "$1" Queue QueueStopped QueueTool dot,actionlabels "-continue -tool"
+run "$1" Argument Argument Argument dot,actionlabels
 run "$1" Small Small SmallNoLabels dot
 run "$1" Queue Queue QueueStrict dot,actionlabels,strict
 run "$1" Small SmallNear SmallNearConstrained dot,actionlabels,constrained

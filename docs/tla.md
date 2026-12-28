@@ -61,7 +61,7 @@ Keep the `else` branch. Without it an action that you forgot does nothing, and w
 
 Wrong code could pass on these graphs, so `readTlcGraph` throws an exception that says what to do.
 
-- TLC stopped early or found an error, also with `-continue`.
+- TLC stopped early or found an error, also with `-continue`. The output of `-tool`, which the Toolbox and editors use, is refused too.
 - TLC is too old and leaves out arguments.
 - One action leads to several states, as in `Send == \E u \in Users : ...`. The code cannot know which one to take. Write `Send(u)` and choose `u` in `Next`. Give each action a name of its own: TLC writes only `Next` for a step that has none.
 - There is more than one initial state.
@@ -73,5 +73,5 @@ Wrong code could pass on these graphs, so `readTlcGraph` throws an exception tha
 
 - A `CONSTRAINT` cuts the graph. The transitions that leave it are not checked. Print the graph to see how many.
 - An action that is not possible in a state is not tried there. See [all limits](limits.md).
-- TLC leaves out an argument that has only one possible value, as in `\E n \in {1} : Send(n)`. `arguments` is empty then.
+- TLC leaves out arguments that come from a variable, as in `Send(x)`. `arguments` is empty then.
 - Fairness and `[]<>` say something about endless runs. TLC checks them in the spec, but nothing checks them in the code.

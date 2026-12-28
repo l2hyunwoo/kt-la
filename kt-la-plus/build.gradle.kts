@@ -38,7 +38,7 @@ dependencies {
 tasks.test {
     inputs.dir("src/test/tlc").withPathSensitivity(PathSensitivity.RELATIVE)
     // With a TLC jar the tests read graphs that this TLC writes, else the recorded ones.
-    System.getenv("TLC_JAR")?.let { inputs.file(it).withPathSensitivity(PathSensitivity.NONE) }
+    System.getenv("TLC_JAR")?.takeIf { it.isNotEmpty() }?.let { inputs.file(it).withPathSensitivity(PathSensitivity.NONE) }
 }
 
 mavenPublishing {

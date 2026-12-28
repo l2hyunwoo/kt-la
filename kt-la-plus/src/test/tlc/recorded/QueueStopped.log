@@ -13,7 +13,7 @@ Linting of module TLCExt
 Linting of module _TLCTrace
 Linting of module Queue
 Computing initial states...
-Finished computing initial states: 1 distinct state generated at 2026-12-29 02:23:23.
+Finished computing initial states: 1 distinct state generated at 2026-12-29 02:33:38.
 Error: Invariant FirstWaits is violated.
 Error: The behavior up to this point is:
 State 1: <Initial predicate>
@@ -33,5 +33,5 @@ State 3: <PrintOldest line 18, col 3 to line 22, col 29 of module Queue>
 
 6 states generated, 6 distinct states found, 3 states left on queue.
 The depth of the complete state graph search is 3.
-Finished in 00s at (2026-12-29 02:23:23)
-Trace exploration spec path: ./Queue_TTrace_1798478602.tla
+Finished in 01s at (2026-12-29 02:33:38)
+Trace exploration spec path: ./Queue_TTrace_1798479216.tla

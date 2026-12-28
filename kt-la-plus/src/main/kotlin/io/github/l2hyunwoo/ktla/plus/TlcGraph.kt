@@ -84,7 +84,7 @@ public class TlcAction internal constructor(
     /** The name without the arguments. */
     public val name: String = label.substringBefore('(')
 
-    /** The arguments, as the same types that [readTlcGraph] gives. Empty if TLC does not write them, as for `\E n \in {1} : Send(n)`. */
+    /** The arguments, as the same types that [readTlcGraph] gives. Empty if they come from a variable, as in `Send(x)`, because TLC does not write them then. */
     public val arguments: List<Any> = if (name == label) emptyList() else TlaValues(label.substring(name.length)).arguments()
 
     override fun toString(): String = label

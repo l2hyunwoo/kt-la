@@ -15,6 +15,7 @@ internal class TlcRun(output: File) {
         require(version.matches(Regex("""\d{4}\..*""")) && version >= "2025.03") {
             "TLC $version does not write the arguments of actions. Use TLC 1.8.0 from March 2025 or later."
         }
+        require("@!@!@STARTMSG" !in text) { "$output has the format of -tool, which hides errors from this check. Run TLC without -tool." }
         // With -continue TLC goes on after an error, and still says at the end that it found none.
         val error = text.lineSequence().firstOrNull { it.startsWith("Error: ") }
         require(error == null && "Model checking completed. No error has been found." in text) {
@@ -48,7 +49,7 @@ internal class TlcConfig(file: File) {
                     text.startsWith("(*", at) -> { depth++; at += 2; append(' ') }
                     depth > 0 && text.startsWith("*)", at) -> { depth--; at += 2 }
                     depth > 0 -> at++
-                    text.startsWith("\\*", at) -> while (at < text.length && text[at] != '\n') at++
+                    text.startsWith("\\*", at) -> while (at < text.length && text[at] !in "\r\n") at++
                     text[at] == '"' -> {
                         at++
                         while (at < text.length && text[at] != '"') at += if (text[at] == '\\') 2 else 1
