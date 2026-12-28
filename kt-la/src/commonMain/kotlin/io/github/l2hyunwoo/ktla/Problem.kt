@@ -9,7 +9,8 @@ internal enum class Code(val nextStep: String) {
     NOT_REPEATABLE("Use immutable data classes for the state. Remove time, randomness, outside variables and the order of a Set or Map from the spec."),
     THREW("Fix the action or rule so it handles this state."),
     INCOMPLETE("Nothing is proven. Bound counters and lists in the state. Do not treat this as a pass."),
-    BAD_SPEC("Fix the names in the spec."),
+    BAD_SPEC("Correct the part of the spec or of checkCode that is named above."),
+    CODE_DIFFERS("Show the order to the user. Fix the code, or ask the user whether the spec is wrong. Do not change the spec alone."),
 }
 
 internal class Problem(private val code: Code, private val details: String) {

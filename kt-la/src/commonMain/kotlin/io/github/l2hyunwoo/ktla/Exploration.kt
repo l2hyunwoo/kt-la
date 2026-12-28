@@ -7,18 +7,6 @@ internal class Exploration<S : Any>(
     private val maxStates: Int,
     private val maxLookalikes: Int = 100_000,
 ) {
-    private class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val action: String?) {
-        /** What the state prints when it is found. Cleared after the visit, because the text of every state takes a lot of memory. */
-        var text: String? = text
-
-        // String.hashCode is the same for "[Aa, BB]" and "[BB, Aa]".
-        val textHash: Long = text.fold(0L) { hash, char -> hash * 1_000_003 + char.code }
-        val depth: Int = if (parent == null) 0 else parent.depth + 1
-        var steps: List<Step> = emptyList()
-        var after: BooleanArray = none
-        var reached: BooleanArray = none
-    }
-
     private val visits = mutableListOf<Visit<S>>()
     private val ids = hashMapOf<S, Int>()
 
@@ -32,7 +20,7 @@ internal class Exploration<S : Any>(
     private val reached = mutableSetOf<String>()
     private val happened = mutableSetOf<String>()
     private var stuck = false
-    private var transitions = 0
+    private var transitionCount = 0
     private var checked = 0
 
     fun run(): Checked {
@@ -53,7 +41,7 @@ internal class Exploration<S : Any>(
         spec.actions.filter { it.name !in happened }.forEach { problems += Problem(Code.NEVER_HAPPENS, "action: ${it.name}") }
         checkEventually()
         if (problems.isNotEmpty()) report()
-        return Checked(visits.size, transitions, visits.last().depth, comparedEveryOrder = !skippedLookalikes)
+        return Checked(visits.size, transitionCount, visits.last().depth, comparedEveryOrder = !skippedLookalikes)
     }
 
     /**
@@ -96,7 +84,7 @@ internal class Exploration<S : Any>(
         possible.forEachIndexed { i, action -> requireSame(at, action, next[i] == call(at, action.name) { action.next(state) }) }
 
         at.steps = possible.mapIndexed { i, action ->
-            transitions++
+            transitionCount++
             happened += action.name
             Step(spec.actions.indexOf(action), add(next[i], at, action.name))
         }
@@ -110,6 +98,23 @@ internal class Exploration<S : Any>(
             }
         }
     }
+
+    /** Every transition of the explored spec, in the order found, after the initial state on its own. */
+    fun transitions(): Sequence<Visit<S>> = sequenceOf(visits.first()) + visits.asSequence().flatMap { at ->
+        at.steps.asSequence().map { Visit(visits[it.to].state, "", at, spec.actions[it.action].name) }
+    }
+
+    fun requireDriver(connected: Set<String>, repeated: Set<String>) {
+        val names = spec.actions.map { it.name }
+        val starts = visits.count { it.parent == null }
+        val wrong = (names - connected).map { "no on(\"$it\")" } +
+            (connected - names.toSet()).map { "on(\"$it\") is not an action of the spec" } +
+            repeated.map { "on(\"$it\") is written twice" } +
+            if (starts > 1) listOf("checkCode needs one initial state, but the spec has $starts") else emptyList()
+        if (wrong.isNotEmpty()) stop(Code.BAD_SPEC, wrong.joinToString("\n"))
+    }
+
+    fun codeDiffers(at: Visit<S>, code: String): Nothing = stop(Code.CODE_DIFFERS, "${order(at)}\ncode: $code")
 
     private fun add(state: S, parent: Visit<S>?, action: String?): Int {
         val known = ids[state]
@@ -219,7 +224,7 @@ internal class Exploration<S : Any>(
         if (!same) stop(Code.NOT_REPEATABLE, "in: ${action.name} gives a different result each time\n${order(at)}")
     }
 
-    private fun pathTo(at: Visit<S>): List<Visit<S>> = generateSequence(at) { it.parent }.toList().asReversed()
+    fun pathTo(at: Visit<S>): List<Visit<S>> = generateSequence(at) { it.parent }.toList().asReversed()
 
     private fun order(at: Visit<S>): String =
         pathTo(at).withIndex().joinToString("\n", prefix = "order:\n") { (step, visit) ->
@@ -240,3 +245,16 @@ internal class Exploration<S : Any>(
 }
 
 private val none = BooleanArray(0)
+
+/** A state and the first way that the search found to it. */
+internal class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val action: String?) {
+    /** What the state prints when it is found. Cleared after the visit, because the text of every state takes a lot of memory. */
+    var text: String? = text
+
+    // String.hashCode is the same for "[Aa, BB]" and "[BB, Aa]".
+    val textHash: Long = text.fold(0L) { hash, char -> hash * 1_000_003 + char.code }
+    val depth: Int = if (parent == null) 0 else parent.depth + 1
+    var steps: List<Step> = emptyList()
+    var after: BooleanArray = none
+    var reached: BooleanArray = none
+}

@@ -1,8 +1,10 @@
 package io.github.l2hyunwoo.ktla
 
+import kotlinx.coroutines.test.runTest
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /** Compares `check` with slow answers that share no code with it, to find specs that pass but should not. */
@@ -106,5 +108,42 @@ class RandomSpecTest {
             dependsOnOrder(moves).also { assertEquals(it, "NOT_REPEATABLE" in messageOf(spec), "${moves.map { move -> move.name }}") }
         }
         assertTrue(answers.count { it } in 40..160)
+    }
+
+    private class Machine(val next: List<List<Int?>>) {
+        var state = 0
+        fun run(action: Int) {
+            state = next[state][action]!!
+        }
+    }
+
+    @Test
+    fun everyWrongTransitionOfTheCodeIsFound() = runTest {
+        var wrongCodes = 0
+        repeat(100) {
+            val size = random.nextInt(2, 7)
+            val actions = random.nextInt(1, 4)
+            val next = List(size) { List(actions) { if (random.nextDouble() < 0.6) random.nextInt(size) else null } }
+            val spec = spec(0) {
+                for (a in 0 until actions) action("$a", { next[this][a] != null }) { next[this][a]!! }
+                mayStop { true }
+            }
+            if ("PASSED" !in messageOf(spec)) return@repeat
+            suspend fun check(code: List<List<Int?>>, ran: MutableSet<Pair<Int, Int>> = mutableSetOf()) =
+                spec.checkCode({ Machine(code) }, { it.state }) {
+                    for (a in 0 until actions) on("$a") { ran += it.state to a; it.run(a) }
+                }
+
+            val ran = mutableSetOf<Pair<Int, Int>>()
+            assertEquals(check(next, ran).transitions, ran.size)
+            for ((state, action) in ran) {
+                val wrong = next.map { it.toMutableList() }
+                wrong[state][action] = (next[state][action]!! + random.nextInt(1, size)) % size
+                val message = assertFailsWith<SpecError> { check(wrong) }.message!!
+                assertTrue(message.startsWith("CODE_DIFFERS") && message.contains("\ncode: ${wrong[state][action]}\n"), message)
+                wrongCodes++
+            }
+        }
+        assertTrue(wrongCodes > 200)
     }
 }

@@ -15,6 +15,24 @@ public class Spec<S : Any> internal constructor(
 ) {
     /** Visits every reachable state, or throws [SpecError] with the shortest order of actions that leads to each problem. */
     public fun check(maxStates: Int = 1_000_000): Checked = Exploration(initial, definition, maxStates).run()
+
+    /**
+     * Does [check], then drives real code through every transition of the spec and compares the states.
+     *
+     * [create] makes new code in the initial state for each transition, and [observe] reads the state that the code shows.
+     * Only what the spec allows is tried. To check that the code refuses something, add an action that keeps the state.
+     */
+    public suspend fun <C> checkCode(
+        create: suspend () -> C,
+        observe: (C) -> S,
+        maxStates: Int = 1_000_000,
+        drive: CodeDriver<C>.() -> Unit,
+    ): Checked {
+        val exploration = Exploration(initial, definition, maxStates)
+        val checked = exploration.run()
+        exploration.runCode(create, observe, CodeDriver<C>().apply(drive).apply { closed = true })
+        return checked
+    }
 }
 
 public class SpecBuilder<S : Any> internal constructor() {
