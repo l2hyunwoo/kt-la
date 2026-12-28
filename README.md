@@ -1,10 +1,19 @@
-# kt-la
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/banner-dark.svg">
+    <img src="docs/images/banner-light.svg" alt="kt-la: Logic for the unexpected." width="100%">
+  </picture>
+</h1>
 
-Write down in Kotlin what your app can be, what can happen, and what must always be true. kt-la then visits every state that the spec can reach and shows the shortest way to break a rule. It has the same purpose as [TLA+](https://lamport.azurewebsites.net/tla/tla.html), but you do not write TLA+ syntax: a spec is plain Kotlin and runs as a unit test. kt-la is a separate project and does not read or write TLA+ files.
+Write a spec in Kotlin: the states your app can be in, what can happen, and what must always be true. kt-la then visits every state that the spec can reach, whatever the order of events, and shows the shortest way to break a rule.
+
+A spec is plain Kotlin and runs as a unit test.
 
 - Find gaps in a design before you write the code.
 - Check that something always ends, for example that a retry does not go on forever.
 - Run your real code through every step of the same spec, and find the first step where they differ.
+
+A pass covers only what you wrote in the spec. See [what a pass does not prove](#what-a-pass-does-not-prove).
 
 ## Install
 
@@ -190,6 +199,74 @@ PASSED: all 8 states, 9 transitions, depth 4
 - `observe` may suspend, but other coroutines run while it waits. Read all values after the last suspension, or the result can mix two moments.
 - Every transition runs from the start, so a spec with thousands of steps in a row takes long.
 
+## Find a gap before you write the code
+
+The server charged the user, but the connection dropped before the answer arrived. The screen shows the Pay button again, and the user taps it.
+
+```kotlin
+data class Pay(
+    val screen: String = "ready",
+    val taps: Int = 0,
+    val onTheWay: Int = 0,
+    val charges: Int = 0,
+)
+
+val paySpec = spec(Pay()) {
+    action("tap Pay", { screen == "ready" && taps < 2 }) {
+        copy(screen = "waiting", taps = taps + 1, onTheWay = onTheWay + 1)
+    }
+    action("server charges", { onTheWay > 0 }) {
+        copy(onTheWay = onTheWay - 1, charges = charges + 1)
+    }
+    action("answer arrives", { screen == "waiting" && onTheWay == 0 }) {
+        copy(screen = "paid")
+    }
+    action("connection drops", { screen == "waiting" }) {
+        copy(screen = "ready")
+    }
+
+    always("the user pays at most once") { charges <= 1 }
+    canReach("a finished payment") { screen == "paid" }
+    mayStop { screen == "paid" || taps == 2 }
+}
+
+@Test
+fun payRulesHold() {
+    println(paySpec.check())
+}
+```
+
+`onTheWay` counts the requests that the server has not handled yet. `taps < 2` keeps the counters bounded, and two taps are enough to show the problem. `mayStop` allows `taps == 2` because the spec ends there, not the app:
+
+```text
+RULE_BROKEN
+rule: the user pays at most once
+order:
+  start: Pay(screen=ready, taps=0, onTheWay=0, charges=0)
+  1. tap Pay: Pay(screen=waiting, taps=1, onTheWay=1, charges=0)
+  2. server charges: Pay(screen=waiting, taps=1, onTheWay=0, charges=1)
+  3. connection drops: Pay(screen=ready, taps=1, onTheWay=0, charges=1)
+  4. tap Pay: Pay(screen=waiting, taps=2, onTheWay=1, charges=1)
+  5. server charges: Pay(screen=waiting, taps=2, onTheWay=0, charges=2)
+do: Show the order to the user. Change the actions, or ask the user whether the rule is right. Do not weaken the rule alone.
+
+states: 13
+```
+
+The server took the second tap for a new payment. Send the same payment ID with both taps, and let the server charge once for each ID. The spec has no ID. `charges = 1` stands for that behavior:
+
+```kotlin
+action("server charges", { onTheWay > 0 }) {
+    copy(onTheWay = onTheWay - 1, charges = 1)
+}
+```
+
+```text
+PASSED: all 13 states, 16 transitions, depth 6
+```
+
+You have not written any code yet, but you know what the server must do. The spec assumes that behavior. It does not prove that the server has it.
+
 ## Check that something ends
 
 ```kotlin
@@ -237,6 +314,10 @@ An action may stay away forever unless it is `guaranteed`. A guaranteed action c
 ## Use it with a coding agent
 
 [`skills/kt-la/SKILL.md`](skills/kt-la/SKILL.md) teaches a coding agent to turn requirements into a spec, to ask you about the cases that they do not decide, and not to weaken a rule to get a pass. Copy the `skills/kt-la` folder into the skills folder of your project, such as `.claude/skills`.
+
+## How it relates to TLA+
+
+kt-la has the same purpose as [TLA+](https://lamport.azurewebsites.net/tla/tla.html), but you do not write TLA+ syntax: a spec is plain Kotlin and runs as a unit test. kt-la is a separate project and does not read or write TLA+ files.
 
 ## License
 
