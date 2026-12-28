@@ -124,23 +124,61 @@ class CheckCodeTest {
         assertEquals("CODE_DIFFERS\norder:\n  start: 0\ncode: 1", problem(error))
     }
 
+    /** The runs of [counter]: "add, add, reset" and "add, add, add when full". */
+    private val comparisons = listOf(4, 4)
+
     @Test
     fun comparesEveryStepOfEveryRun() = runTest {
         var shown = 0
-        val total = 1 + 2 + 3 + 4 + 4
         checkCounter(observe = { shown++; it.value })
-        assertEquals(total, shown)
-        // Only the second step of the last run shows a wrong state.
+        assertEquals(comparisons.sum(), shown)
+        // Only the second step of the second run shows a wrong state.
         shown = 0
-        val error = assertFailsWith<SpecError> { checkCounter(observe = { if (++shown == total - 2) 9 else it.value }) }
+        val error = assertFailsWith<SpecError> { checkCounter(observe = { if (++shown == comparisons[0] + 2) 9 else it.value }) }
         assertEquals("CODE_DIFFERS\norder:\n  start: 0\n  1. add: 1\ncode: 9", problem(error))
     }
 
     @Test
     fun checksTheInitialStateOfEveryRun() = runTest {
         var shown = 0
-        val error = assertFailsWith<SpecError> { checkCounter(observe = { if (++shown == 2) 9 else it.value }) }
+        val error = assertFailsWith<SpecError> { checkCounter(observe = { if (++shown == comparisons[0] + 1) 9 else it.value }) }
         assertEquals("CODE_DIFFERS\norder:\n  start: 0\ncode: 9", problem(error))
+    }
+
+    @Test
+    fun showsTheFirstOfTwoShortFailures() = runTest {
+        val twoBugs = spec(0) {
+            action("open", { this == 0 }) { 1 }
+            action("wait", { this == 0 }) { 0 }
+            action("close", { this == 1 }) { 0 }
+        }
+        val error = assertFailsWith<SpecError> {
+            twoBugs.checkCode({ Counter() }, { it.value }) { for (action in listOf("open", "wait", "close")) on(action) { it.value = 9 } }
+        }
+        // "open" is only checked on the way to "close", which comes after "wait".
+        assertEquals("CODE_DIFFERS\norder:\n  start: 0\n  1. open: 1\ncode: 9", problem(error))
+    }
+
+    @Test
+    fun showsTheFirstFailureIfNewCodeCannotBeMadeAfterIt() = runTest {
+        var broken = false
+        val error = assertFailsWith<SpecError> {
+            checkCounter(create = { if (broken) error("locked") else Counter() }, reset = { it.value = 9; broken = true })
+        }
+        assertEquals("CODE_DIFFERS\norder:\n  start: 0\n  1. add: 1\n  2. add: 2\n  3. reset: 0\ncode: 9", problem(error))
+    }
+
+    @Test
+    fun passesOnACancellationAfterAFailure() = runTest {
+        var failed = false
+        val job = launch {
+            checkCounter(create = { if (failed) awaitCancellation() else Counter() }, reset = { it.value = 9; failed = true })
+        }
+        runCurrent()
+        assertTrue(failed && job.isActive)
+        job.cancel()
+        runCurrent()
+        assertTrue(job.isCancelled && job.isCompleted)
     }
 
     private data class Items(val items: MutableList<Int> = mutableListOf(), val on: Boolean = false)
@@ -174,10 +212,10 @@ class CheckCodeTest {
     }
 
     @Test
-    fun createsNewCodeForEachTransition() = runTest {
+    fun createsNewCodeForEachRun() = runTest {
         val created = mutableListOf<Counter>()
         checkCounter(create = { Counter().also { created += it } })
-        assertEquals(1 + 4, created.size)
+        assertEquals(comparisons.size, created.size)
     }
 
     @Test
