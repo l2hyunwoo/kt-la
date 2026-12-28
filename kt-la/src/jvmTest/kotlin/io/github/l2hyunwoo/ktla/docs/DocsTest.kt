@@ -12,7 +12,6 @@ import kotlin.test.assertTrue
 class DocsTest {
     private val readme = File("../README.md").readText()
     private val skill = File("../skills/kt-la/SKILL.md").readText()
-    private val sources = File("src/jvmTest/kotlin/io/github/l2hyunwoo/ktla/docs").listFiles()!!.map { codeLines(it.readText()) }
 
     private fun blocks(text: String, language: String) =
         Regex("```$language\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(text).map { it.groupValues[1] }.toList()
@@ -20,9 +19,13 @@ class DocsTest {
     /** Without the indentation and the imports, which differ between a document and a source file. */
     private fun codeLines(code: String) = code.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("import ") }
 
-    private fun assertInSources(blocks: List<String>) = blocks.forEach { block ->
-        val lines = codeLines(block)
-        assertTrue(sources.any { source -> source.windowed(lines.size).any { it == lines } }, "Not in the sources:\n$block")
+    private fun assertFrom(sources: List<String>, blocks: List<String>) {
+        assertEquals(sources.size, blocks.size)
+        sources.zip(blocks).forEach { (source, block) ->
+            val lines = codeLines(block)
+            val file = codeLines(File("src/jvmTest/kotlin/io/github/l2hyunwoo/ktla/docs/$source.kt").readText())
+            assertTrue(file.windowed(lines.size).any { it == lines }, "Not in $source.kt:\n$block")
+        }
     }
 
     private fun outputOf(run: () -> Unit): String {
@@ -41,9 +44,8 @@ class DocsTest {
 
     @Test
     fun readmeShowsRealCode() {
-        val code = blocks(readme, "kotlin").filterNot { "implementation(" in it }
-        assertEquals(6, code.size)
-        assertInSources(code)
+        val sources = listOf("SearchSpecBefore", "SearchSpecAfter", "SearchCodeBefore", "SearchCodeBefore", "SearchCodeAfter", "RetrySpec")
+        assertFrom(sources, blocks(readme, "kotlin").filterNot { "implementation(" in it })
     }
 
     @Test
@@ -64,9 +66,7 @@ class DocsTest {
 
     @Test
     fun skillShowsRealCode() {
-        val code = blocks(skill, "kotlin")
-        assertEquals(2, code.size)
-        assertInSources(code)
+        assertFrom(listOf("OrderSpec", "OrderSpec"), blocks(skill, "kotlin"))
     }
 
     @Test
