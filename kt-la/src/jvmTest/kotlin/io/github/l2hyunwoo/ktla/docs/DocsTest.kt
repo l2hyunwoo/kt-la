@@ -61,6 +61,26 @@ class DocsTest {
         for ((name, text) in readmes) assertEquals(outputs, blocks(text, "text"), name)
     }
 
+    private val guide = File("../docs/real-code.md").readText()
+
+    /** Without the code that needs Android. */
+    private fun guideBlocks() = blocks(guide, "kotlin").filterNot { block -> listOf("ActivityScenario", "targetProjectPath", "pidof").any { it in block } }
+
+    @Test
+    fun guideShowsRealCode() {
+        assertFrom(List(3) { "LoginCode" } + List(3) { "NoteFiles" } + List(2) { "TaskDatabase" }, guideBlocks(), "real-code.md")
+    }
+
+    @Test
+    fun guideShowsRealOutput() {
+        val outputs = listOf(
+            outputOf { object : LoginCodeExample() {}.codeFollowsSpec() },
+            outputOf { object : NoteFilesExample() {}.codeFollowsSpec() },
+            outputOf { object : TaskDatabaseExample() {}.codeFollowsSpec() },
+        )
+        assertEquals(outputs, blocks(guide, "text"))
+    }
+
     @Test
     fun retryOfTheReadmeEnds() {
         assertEquals(10, RetrySpec.retrySpec.check().states)

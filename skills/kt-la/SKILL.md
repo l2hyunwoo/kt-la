@@ -24,6 +24,8 @@ Add `io.github.l2hyunwoo:kt-la` to the test dependencies: `commonTest` in a mult
 - **Actions**: one for each thing that a user, the server, the clock or the system can do, also failures, repeats, late answers and cancels. `enabled` says when it can happen in reality, not when you want it to happen. If a user can tap a button twice, allow it.
 - **Rules**: one `always` for each "must" and "never". Copy the words of the requirement into the name.
 - **Reachability**: a `canReach` for each important result, so that rules do not pass because nothing happens.
+- **Past**: if what happened before matters, put it into the state, for example `resent: Boolean`. Two states that are equal are one state for kt-la.
+- **Interruptions**: for code that saves or has a screen, ask if the app may die at any moment, and add that as an action.
 - **Endings**: a `mayStop` for the states where the requirements let the flow end. An `eventually` for each "must finish".
 
 Write down every requirement that you could not map, and every action that you added yourself.
@@ -58,7 +60,7 @@ In a state, do not use time, random numbers, outside variables, mutable collecti
 
 ## 2. Read a failure
 
-Each problem starts with a code. `order:` is the shortest way there.
+Each problem starts with a code. `order:` shows how to reach it. For a failure in a long run, the order may be longer than the shortest one.
 
 | Code | What to do |
 |---|---|
@@ -71,7 +73,7 @@ Each problem starts with a code. `order:` is the shortest way there.
 | `THREW` | Fix the block named in `in:` so that it handles this state. |
 | `INCOMPLETE` | Bound counters and lists. Nothing is proven yet. |
 | `BAD_SPEC` | Fix the names or the `on(...)` list. For `checkCode`, use one initial state. |
-| `CODE_DIFFERS` | The code shows `code:` instead of the last state in `order:`. Fix the code, or ask if the spec is wrong. |
+| `CODE_DIFFERS` | The code shows `code:` instead of the last state in `order:`. Fix the code, or ask if the spec is wrong. If the message says that the shortest way works, look for something that an earlier step left behind, such as a timer. |
 
 ## 3. Prove that the spec can fail
 
@@ -98,7 +100,9 @@ fun codeFollowsSpec() = runTest {
 
 - Every action needs one `on`. Use fakes for the server and the clock, and drive them from `on`.
 - `create` must make new objects each time. Do not share a coroutine scope that the code cancels.
-- Finish asynchronous work inside `on`, for example with `runCurrent()`.
+- If the code opens files, a database or a screen, end it with `close = { it.close() }`, which goes after `observe`.
+- On a device, add `fewStarts = true` so that the screen does not open for every transition. Leave it out everywhere else, because it checks less.
+- Finish asynchronous work inside `on`, for example with `runCurrent()`. Never repeat `observe` until it shows the expected state: that hides bugs.
 - Call `checkCode` directly in the test body, not inside `launch`.
 - `observe` must read what the code really holds. Do not compute the expected state in it. If it suspends, read all values after the last suspension.
 - Only what the spec allows is tried. To check that the code refuses something, add an action that keeps the state: `action("ship twice", { shipped }) { this }`.

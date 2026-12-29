@@ -23,13 +23,13 @@ A pass covers only what you wrote in the spec. See [what a pass does not prove](
 kotlin {
     sourceSets {
         commonTest.dependencies {
-            implementation("io.github.l2hyunwoo:kt-la:0.1.0")
+            implementation("io.github.l2hyunwoo:kt-la:0.2.0")
         }
     }
 }
 ```
 
-In an Android or JVM module, use `testImplementation("io.github.l2hyunwoo:kt-la:0.1.0")`. For instrumented tests, use `androidTestImplementation`.
+In an Android or JVM module, use `testImplementation("io.github.l2hyunwoo:kt-la:0.2.0")`. For instrumented tests, use `androidTestImplementation`.
 
 Targets: `jvm` (Java 11 or later), `macosArm64`, `iosArm64`, `iosSimulatorArm64`. Built with Kotlin 2.3.21. The only dependency is the Kotlin standard library.
 
@@ -194,18 +194,19 @@ fun type(text: String) {
 PASSED: all 8 states, 9 transitions, depth 4
 ```
 
-`checkCode` first checks the spec. Then, for each transition of the spec, it creates new code, takes it there along the shortest way, and compares `observe` with the spec state at every step.
+`checkCode` first checks the spec. Then it takes new code along the shortest way to each transition, and compares `observe` with the spec state at every step. At last it goes from transition to transition with the same code. That finds bugs that need an earlier step, such as a timer that nobody cancelled.
 
 - `checkCode` is a `suspend` function. `runTest` and `runCurrent` in the example come from `kotlinx-coroutines-test`.
 - Call it directly in the test body. If the check is cancelled inside a `launch`, the coroutine hides that and the test passes.
 - Make new objects in `create`, and do not share a coroutine scope that the code cancels. What one run leaves behind can hide a bug in the next.
+- If the code opens something, such as a database or a screen, end it with `close = { it.close() }` after `observe`.
 - Finish asynchronous work inside `on`, for example with `runCurrent()`. The state is compared right after `on` returns.
 - `observe` may suspend, but other coroutines run while it waits. Read all values after the last suspension, or the result can mix two moments.
-- Every transition runs from the start, so a spec with thousands of steps in a row takes long.
 
-On Android, `checkCode` works in JVM tests, in Robolectric tests and in instrumented tests (`androidTest`). We tried version 0.1.0 with Robolectric and on an Android 16 emulator: one test used Room and DataStore, the other a Compose screen whose activity is recreated. We have not tried it on a real device or in a production app. Opening a screen for every transition takes much longer on an emulator than with Robolectric.
+On Android, `checkCode` works in JVM tests, in Robolectric tests and in instrumented tests (`androidTest`). We tried version 0.1.0 with Robolectric and on an Android 16 emulator: one test used Room and DataStore, the other a Compose screen whose activity is recreated. We have not tried it on a real device or in a production app. Opening a screen for every transition takes much longer on an emulator than with Robolectric. Add `fewStarts = true` there, so that the same screen goes on as long as it can.
 
-- `checkCode` does not close what a run opened, such as a database. Close it at the start of the next `create`.
+[Check real code](docs/real-code.md) says where to run which check, how to wait for the code, and shows a timer, an app that dies while it saves, and a database update.
+
 - `runTest` fails after 60 seconds by default. For a long check, raise its `timeout` or use `runBlocking`.
 
 ## Find a gap before you write the code
@@ -326,7 +327,9 @@ An action may stay away forever unless it is `guaranteed`. A guaranteed action c
 
 ## How it relates to TLA+
 
-kt-la has the same purpose as [TLA+](https://lamport.azurewebsites.net/tla/tla.html), but you do not write TLA+ syntax: a spec is plain Kotlin and runs as a unit test. kt-la is a separate project and does not read or write TLA+ files.
+kt-la has the same purpose as [TLA+](https://lamport.azurewebsites.net/tla/tla.html), but you do not write TLA+ syntax: a spec is plain Kotlin and runs as a unit test. kt-la is a separate project and not an official tool of the TLA+ project.
+
+**kt-la-plus** checks Kotlin code against a TLA+ spec that you already have. It does not read TLA+ files. It reads the state graph that TLC, the model checker of TLA+, writes for the spec. It is a separate module for the JVM, and the "plus" is the one of TLA+: `testImplementation("io.github.l2hyunwoo:kt-la-plus:0.2.0")`. See [Check Kotlin code against a TLA+ spec](docs/tla.md).
 
 ## License
 

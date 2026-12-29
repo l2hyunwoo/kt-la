@@ -7,7 +7,7 @@ plugins {
 }
 
 group = "io.github.l2hyunwoo"
-version = "0.1.0"
+version = "0.2.0"
 
 kotlin {
     explicitApi()
@@ -31,6 +31,9 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
             implementation(libs.coroutines.test)
+        }
+        jvmTest.dependencies {
+            implementation(libs.sqlite)
         }
     }
 }

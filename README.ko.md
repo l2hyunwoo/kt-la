@@ -23,13 +23,13 @@
 kotlin {
     sourceSets {
         commonTest.dependencies {
-            implementation("io.github.l2hyunwoo:kt-la:0.1.0")
+            implementation("io.github.l2hyunwoo:kt-la:0.2.0")
         }
     }
 }
 ```
 
-Android나 JVM 모듈에서는 `testImplementation("io.github.l2hyunwoo:kt-la:0.1.0")`을 씁니다. 계측 테스트에서는 `androidTestImplementation`을 씁니다.
+Android나 JVM 모듈에서는 `testImplementation("io.github.l2hyunwoo:kt-la:0.2.0")`을 씁니다. 계측 테스트에서는 `androidTestImplementation`을 씁니다.
 
 지원 대상은 `jvm`(Java 11 이상), `macosArm64`, `iosArm64`, `iosSimulatorArm64`입니다. Kotlin 2.3.21로 빌드했습니다. 의존성은 Kotlin 표준 라이브러리뿐입니다.
 
@@ -194,18 +194,19 @@ fun type(text: String) {
 PASSED: all 8 states, 9 transitions, depth 4
 ```
 
-`checkCode`는 먼저 스펙을 확인합니다. 그다음 스펙의 전이(상태가 한 번 바뀌는 단계)마다 `create`로 객체를 새로 만들고, 가장 짧은 길로 그 전이까지 실행하며, 단계마다 `observe`의 값을 스펙의 상태와 비교합니다.
+`checkCode`는 먼저 스펙을 확인합니다. 그다음 `create`로 새로 만든 객체를 전이(상태가 한 번 바뀌는 단계)마다 가장 짧은 길로 실행하며, 단계마다 `observe`의 값을 스펙의 상태와 비교합니다. 마지막으로 같은 객체로 전이를 계속 이어 갑니다. 이때 취소하지 않은 타이머처럼 앞 단계가 남긴 것 때문에 생기는 버그를 찾습니다.
 
 - `checkCode`는 `suspend` 함수입니다. 예제의 `runTest`와 `runCurrent`는 `kotlinx-coroutines-test`에 있습니다.
 - 테스트 본문에서 직접 호출하세요. `launch` 안에서 `checkCode`가 취소되면 코루틴이 그 사실을 숨겨 테스트가 통과합니다.
 - `create`에서 객체를 새로 만들고, 코드가 취소하는 코루틴 스코프를 여러 실행이 공유하지 않게 하세요. 앞선 실행이 남긴 것이 다음 실행의 버그를 숨길 수 있습니다.
+- 데이터베이스나 화면처럼 열어 둔 것이 있으면 `observe` 뒤에 `close = { it.close() }`를 넣어 닫으세요.
 - 비동기 작업은 `on` 안에서 끝내세요. 예를 들어 `runCurrent()`를 씁니다. `on`이 끝나면 바로 상태를 비교합니다.
 - `observe`는 일시 중단해도 되지만, 기다리는 동안 다른 코루틴이 실행됩니다. 마지막 중단이 끝난 뒤에 모든 값을 읽으세요. 그러지 않으면 두 순간의 값이 섞일 수 있습니다.
-- 전이마다 처음부터 실행하므로, 수천 단계가 이어지는 스펙은 오래 걸립니다.
 
-Android에서 `checkCode`는 JVM 테스트, Robolectric 테스트, 계측 테스트(`androidTest`)에서 쓸 수 있습니다. 0.1.0을 Robolectric과 Android 16 에뮬레이터에서 돌려 보았습니다. 한 테스트는 Room과 DataStore를, 다른 테스트는 Activity를 다시 만드는 Compose 화면을 검사했습니다. 실기기와 실제 서비스 중인 앱에서는 돌려 보지 않았습니다. 전이마다 화면을 새로 열면 에뮬레이터에서는 Robolectric보다 훨씬 오래 걸립니다.
+Android에서 `checkCode`는 JVM 테스트, Robolectric 테스트, 계측 테스트(`androidTest`)에서 쓸 수 있습니다. 0.1.0을 Robolectric과 Android 16 에뮬레이터에서 돌려 보았습니다. 한 테스트는 Room과 DataStore를, 다른 테스트는 Activity를 다시 만드는 Compose 화면을 검사했습니다. 실기기와 실제 서비스 중인 앱에서는 돌려 보지 않았습니다. 전이마다 화면을 새로 열면 에뮬레이터에서는 Robolectric보다 훨씬 오래 걸립니다. 그때는 `fewStarts = true`를 넣어 한 번 연 화면으로 계속 이어 가게 하세요.
 
-- `checkCode`는 실행하면서 연 데이터베이스 같은 것을 닫지 않습니다. 다음 `create`를 시작할 때 닫으세요.
+무엇을 어디서 검사할지, 코드를 어떻게 기다릴지는 [Check real code](docs/real-code.md)(영어)에 있습니다. 타이머, 저장 도중에 죽는 앱, 데이터베이스 업데이트 예제도 있습니다.
+
 - `runTest`는 기본으로 60초가 지나면 실패합니다. 오래 걸리는 확인에서는 `timeout`을 늘리거나 `runBlocking`을 쓰세요.
 
 ## 코드를 쓰기 전에 빈틈 찾기
@@ -326,7 +327,9 @@ val retrySpec = spec(Retry()) {
 
 ## TLA+와의 관계
 
-kt-la의 목적은 [TLA+](https://lamport.azurewebsites.net/tla/tla.html)와 같습니다. 다만 TLA+ 문법을 쓰지 않습니다. 스펙은 평범한 Kotlin 코드이고 단위 테스트로 실행합니다. kt-la는 별개의 프로젝트이며 TLA+ 파일을 읽거나 쓰지 않습니다.
+kt-la의 목적은 [TLA+](https://lamport.azurewebsites.net/tla/tla.html)와 같습니다. 다만 TLA+ 문법을 쓰지 않습니다. 스펙은 평범한 Kotlin 코드이고 단위 테스트로 실행합니다. kt-la는 별개의 프로젝트이며 TLA+ 프로젝트의 공식 도구가 아닙니다.
+
+**kt-la-plus**는 이미 있는 TLA+ 스펙으로 Kotlin 코드를 검사합니다. TLA+ 파일을 직접 읽지 않고, TLA+의 모델 검사기 TLC가 그 스펙으로 만든 상태 그래프를 읽습니다. JVM에서만 쓰는 별도 모듈이고, 이름의 "plus"는 TLA+의 플러스입니다: `testImplementation("io.github.l2hyunwoo:kt-la-plus:0.2.0")`. 쓰는 방법은 [Check Kotlin code against a TLA+ spec](docs/tla.md)(영어)에 있습니다.
 
 ## 라이선스
 
