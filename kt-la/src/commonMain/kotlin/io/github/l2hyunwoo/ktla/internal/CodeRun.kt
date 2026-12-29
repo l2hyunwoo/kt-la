@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.internal
 
 import io.github.l2hyunwoo.ktla.CodeDriver
@@ -29,11 +32,11 @@ internal class CodeRun<S : Any, C>(
 
     /** Takes new code along the shortest way to each transition, so that nothing before can hide or cause a difference. */
     private suspend fun runShortestWays() {
-        for ((way, isCovered) in shortestWays()) {
-            if (isCovered) continue
+        for (way in shortestWays(includeCovered = false)) {
             val difference = runAlong(way) ?: continue
+            if (!difference.isInStep) fail(difference)
             // A way that was left out may fail earlier. Show the first and shortest one.
-            for ((earlier, _) in shortestWays()) {
+            for (earlier in shortestWays(includeCovered = true)) {
                 if (earlier.size > difference.way.size) break
                 runAgain(earlier)?.let { fail(it) }
             }
@@ -41,14 +44,13 @@ internal class CodeRun<S : Any, C>(
         }
     }
 
-    /** The shortest way to each transition, in the order found, and whether the way to another transition starts with it. */
-    private fun shortestWays(): Sequence<Pair<List<Step<S>>, Boolean>> = sequence {
-        yield(emptyList<Step<S>>() to start.steps.isNotEmpty())
+    private fun shortestWays(includeCovered: Boolean): Sequence<List<Step<S>>> = sequence {
+        if (includeCovered || start.steps.isEmpty()) yield(emptyList())
         for (at in visits) {
-            val way = at.way()
+            val way by lazy(LazyThreadSafetyMode.NONE) { at.way() }
             for (step in at.steps) {
-                val isOnTheWayToMore = step.to.parent === at && step.to.action === step.action && step.to.steps.isNotEmpty()
-                yield(way + step to isOnTheWayToMore)
+                val covered = step.to.parent === at && step.to.action === step.action && step.to.steps.isNotEmpty()
+                if (includeCovered || !covered) yield(way + step)
             }
         }
     }
@@ -87,8 +89,7 @@ internal class CodeRun<S : Any, C>(
     private suspend fun runAlong(way: List<Step<S>>): Difference<S>? = runNew { code -> take(code, way) }
 
     /** Ignores that new code cannot be made or closed: the failure before may have left something open, and says more. */
-    private suspend fun runAgain(way: List<Step<S>>): Difference<S>? =
-        runNew(ignoresClose = true) { code -> take(code, way) }?.takeIf { it.isInStep }
+    private suspend fun runAgain(way: List<Step<S>>): Difference<S>? = runNew(ignoresClose = true) { code -> take(code, way) }?.takeIf { it.isInStep }
 
     private suspend fun runNew(keeps: Int = Int.MAX_VALUE, ignoresClose: Boolean = false, steps: suspend Run.(C) -> Unit): Difference<S>? {
         val run = Run(keeps)
@@ -140,14 +141,13 @@ internal class CodeRun<S : Any, C>(
             if (expected.state != shown) differ("$shown", isInStep = true)
         }
 
-        suspend fun <T> call(name: String, block: suspend () -> T): T =
-            try {
-                block()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                differ("$name threw $error", isInStep = name == "on" || name == "observe")
-            }
+        suspend fun <T> call(name: String, block: suspend () -> T): T = try {
+            block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            differ("$name threw $error", isInStep = name == "on" || name == "observe")
+        }
 
         private fun differ(code: String, isInStep: Boolean): Nothing {
             if (difference == null) difference = Difference(way.toList(), leftOut, code, isInStep)

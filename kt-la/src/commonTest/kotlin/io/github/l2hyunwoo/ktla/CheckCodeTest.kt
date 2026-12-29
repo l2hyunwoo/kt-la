@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla
 
 import kotlinx.coroutines.CompletableDeferred
@@ -43,18 +46,17 @@ class CheckCodeTest {
         return error.message!!.substringBefore("\ndo: ")
     }
 
-    private suspend fun TestScope.checkSearch(cancelsEarlier: Boolean, ran: MutableSet<Pair<Search, String>> = mutableSetOf()): CheckResult =
-        searchSpec().checkCode(create = { SearchScreen(backgroundScope, cancelsEarlier) }, observe = { it.show() }) {
-            fun step(name: String, run: (SearchScreen) -> Unit) = on(name) {
-                ran += it.show() to name
-                run(it)
-                runCurrent()
-            }
-            for (q in listOf("a", "ab")) {
-                step("type $q") { it.type(q) }
-                step("server answers $q") { it.server.getValue(q).complete(Unit) }
-            }
+    private suspend fun TestScope.checkSearch(cancelsEarlier: Boolean, ran: MutableSet<Pair<Search, String>> = mutableSetOf()): CheckResult = searchSpec().checkCode(create = { SearchScreen(backgroundScope, cancelsEarlier) }, observe = { it.show() }) {
+        fun step(name: String, run: (SearchScreen) -> Unit) = on(name) {
+            ran += it.show() to name
+            run(it)
+            runCurrent()
         }
+        for (q in listOf("a", "ab")) {
+            step("type $q") { it.type(q) }
+            step("server answers $q") { it.server.getValue(q).complete(Unit) }
+        }
+    }
 
     @Test
     fun runsEveryTransitionOfCodeThatFollowsTheSpec() = runTest {
@@ -255,8 +257,7 @@ class CheckCodeTest {
         mayStop { first == 1 }
     }
 
-    private suspend fun TestScope.checkLate(observe: suspend (LateCounter) -> Pair<Int, Int>) =
-        addOnce.checkCode({ LateCounter(backgroundScope) }, observe) { on("add") { it.add() } }
+    private suspend fun TestScope.checkLate(observe: suspend (LateCounter) -> Pair<Int, Int>) = addOnce.checkCode({ LateCounter(backgroundScope) }, observe) { on("add") { it.add() } }
 
     @Test
     fun observeSeesWhatOtherCoroutinesDidWhileItWaited() = runTest {
@@ -289,8 +290,7 @@ class CheckCodeTest {
         val stuck = assertFailsWith<SpecError> { spec(0) { action("add", { this < 2 }) { this + 1 } }.checkCode(create, { it.value }) { on("add") { it.value++ } } }
         assertTrue(stuck.message!!.startsWith("STUCK\n"))
 
-        suspend fun badSpec(spec: Spec<Int> = counter, drive: CodeDriver<Counter>.() -> Unit) =
-            problem(assertFailsWith<SpecError> { spec.checkCode(create, { it.value }, drive = drive) })
+        suspend fun badSpec(spec: Spec<Int> = counter, drive: CodeDriver<Counter>.() -> Unit) = problem(assertFailsWith<SpecError> { spec.checkCode(create, { it.value }, drive = drive) })
         val all = listOf("add", "reset", "add when full")
         assertEquals("BAD_SPEC\nno on(\"reset\")\non(\"rest\") is not an action of the spec", badSpec { listOf("add", "rest", "add when full").forEach { on(it) {} } })
         assertEquals("BAD_SPEC\non(\"add\") is written twice", badSpec { (all + "add").forEach { on(it) {} } })

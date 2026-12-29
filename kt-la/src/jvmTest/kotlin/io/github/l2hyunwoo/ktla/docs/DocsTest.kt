@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.docs
 
 import io.github.l2hyunwoo.ktla.SpecError
@@ -13,8 +16,7 @@ class DocsTest {
     private val readmes = listOf("README.md", "README.ko.md").associateWith { File("../$it").readText() }
     private val skill = File("../skills/kt-la/SKILL.md").readText()
 
-    private fun blocks(text: String, language: String) =
-        Regex("```$language\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(text).map { it.groupValues[1] }.toList()
+    private fun blocks(text: String, language: String) = Regex("```$language\n(.*?)```", RegexOption.DOT_MATCHES_ALL).findAll(text).map { it.groupValues[1] }.toList()
 
     /** Without the indentation and the imports, which differ between a document and a source file. */
     private fun codeLines(code: String) = code.lines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("import ") }
@@ -68,7 +70,7 @@ class DocsTest {
 
     @Test
     fun guideShowsRealCode() {
-        assertFrom(List(3) { "LoginCode" } + List(3) { "NoteFiles" } + List(2) { "TaskDatabase" }, guideBlocks(), "real-code.md")
+        assertFrom(List(3) { "LoginCodeExample" } + List(3) { "NoteFilesExample" } + List(2) { "TaskDatabaseExample" }, guideBlocks(), "real-code.md")
     }
 
     @Test

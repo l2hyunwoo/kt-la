@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 @file:OptIn(ExperimentalCoroutinesApi::class)
 
 package io.github.l2hyunwoo.ktla.docs

@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.internal
 
 import io.github.l2hyunwoo.ktla.Action
@@ -44,5 +47,4 @@ private fun <S> waitingSince(run: EndlessRun<S>, goal: Int): String {
     return if (step == 0) "the start" else "step $step"
 }
 
-private fun <S> whyItStays(end: Visit<S>): String =
-    if (end.moves.isEmpty()) "nothing can change this state" else "none of these is guaranteed: ${end.moves.joinToString { it.action.name }}"
+private fun <S> whyItStays(end: Visit<S>): String = if (end.moves.isEmpty()) "nothing can change this state" else "none of these is guaranteed: ${end.moves.joinToString { it.action.name }}"

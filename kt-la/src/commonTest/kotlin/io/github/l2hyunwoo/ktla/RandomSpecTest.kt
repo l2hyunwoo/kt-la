@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla
 
 import kotlinx.coroutines.test.runTest
@@ -11,12 +14,11 @@ import kotlin.test.assertTrue
 class RandomSpecTest {
     private val random = Random(1)
 
-    private fun messageOf(spec: Spec<*>): String =
-        try {
-            spec.check().toString()
-        } catch (error: SpecError) {
-            error.message!!
-        }
+    private fun messageOf(spec: Spec<*>): String = try {
+        spec.check().toString()
+    } catch (error: SpecError) {
+        error.message!!
+    }
 
     private class Graph(val next: List<List<Int?>>, val guaranteed: List<Boolean>, val after: List<Boolean>, val reached: List<Boolean>) {
         private val actions = guaranteed.indices
@@ -49,7 +51,9 @@ class RandomSpecTest {
             fun flags(count: Int, share: Double) = List(count) { random.nextDouble() < share }
             val graph = Graph(
                 next = List(size) { List(actions) { if (random.nextDouble() < density) random.nextInt(size) else null } },
-                guaranteed = flags(actions, 0.7), after = flags(size, 0.5), reached = flags(size, 0.3),
+                guaranteed = flags(actions, 0.7),
+                after = flags(size, 0.5),
+                reached = flags(size, 0.3),
             )
             val spec = spec(0) {
                 for (a in 0 until actions) action("$a", { graph.next[this][a] != null }, graph.guaranteed[a]) { graph.next[this][a]!! }
@@ -129,10 +133,9 @@ class RandomSpecTest {
                 mayStop { true }
             }
             if ("PASSED" !in messageOf(spec)) return@repeat
-            suspend fun check(code: List<List<Int?>>, ran: MutableSet<Pair<Int, Int>> = mutableSetOf()) =
-                spec.checkCode({ Machine(code) }, { it.state }) {
-                    for (a in 0 until actions) on("$a") { ran += it.state to a; it.run(a) }
-                }
+            suspend fun check(code: List<List<Int?>>, ran: MutableSet<Pair<Int, Int>> = mutableSetOf()) = spec.checkCode({ Machine(code) }, { it.state }) {
+                for (a in 0 until actions) on("$a") { ran += it.state to a; it.run(a) }
+            }
 
             val ran = mutableSetOf<Pair<Int, Int>>()
             assertEquals(check(next, ran).transitions, ran.size)

@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla
 
 import io.github.l2hyunwoo.ktla.internal.CodeRun
@@ -9,8 +12,7 @@ import io.github.l2hyunwoo.ktla.internal.Exploration
  * States must be immutable and compare by value: use `data class` and `sealed` types with every value in the constructor.
  * For a sealed state, name the type: `spec<Screen>(Screen.Loading) { ... }`.
  */
-public fun <S : Any> spec(initial: S, vararg otherInitial: S, build: SpecBuilder<S>.() -> Unit): Spec<S> =
-    Spec(listOf(initial) + otherInitial, SpecBuilder<S>().apply(build).apply { closed = true })
+public fun <S : Any> spec(initial: S, vararg otherInitial: S, build: SpecBuilder<S>.() -> Unit): Spec<S> = Spec(listOf(initial) + otherInitial, SpecBuilder<S>().apply(build).apply { closed = true })
 
 /** A description of a system. Make one with [spec]. */
 public class Spec<S : Any> internal constructor(

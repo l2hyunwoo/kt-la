@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla
 
 import io.github.l2hyunwoo.ktla.internal.Exploration
@@ -34,8 +37,14 @@ class SetOrderTest {
             build()
         }.take(8)
         fun differs(name: String) = listOf(
-            "NOT_REPEATABLE", "in: $name gives different results for equal states", "state: [a, b]", "state: [b, a]",
-            "order:", "  start: []", "  1. add b: [b]", "  2. add a: [b, a]",
+            "NOT_REPEATABLE",
+            "in: $name gives different results for equal states",
+            "state: [a, b]",
+            "state: [b, a]",
+            "order:",
+            "  start: []",
+            "  1. add b: [b]",
+            "  2. add a: [b, a]",
         )
         assertEquals(differs("take"), check { action("take", { size == 2 }) { setOf(first(), "x", "y") } })
         assertEquals(differs("take"), check { action("take", { size == 2 && first() == "b" }) { this } })
@@ -43,10 +52,13 @@ class SetOrderTest {
         assertEquals(differs("goal"), check { canReach("goal") { size == 2 && first() == "a" } })
         assertEquals(differs("goal"), check { eventually("goal", after = { size == 2 && first() == "b" }) { false } })
         assertEquals(differs("goal"), check { eventually("goal") { size == 2 && first() == "b" } })
-        assertEquals(differs("mayStop"), problem(initial = emptySet<String>()) {
-            for (x in listOf("a", "b")) action("add $x", { x !in this }) { this + x }
-            mayStop { size == 2 && first() == "a" }
-        }.take(8))
+        assertEquals(
+            differs("mayStop"),
+            problem(initial = emptySet<String>()) {
+                for (x in listOf("a", "b")) action("add $x", { x !in this }) { this + x }
+                mayStop { size == 2 && first() == "a" }
+            }.take(8),
+        )
     }
 
     @Test
