@@ -29,12 +29,11 @@ internal class CodeRun<S : Any, C>(
 
     /** Takes new code along the shortest way to each transition, so that nothing before can hide or cause a difference. */
     private suspend fun runShortestWays() {
-        for ((way, isCovered) in shortestWays()) {
-            if (isCovered) continue
+        for (way in shortestWays(includeCovered = false)) {
             val difference = runAlong(way) ?: continue
             if (!difference.isInStep) fail(difference)
             // A way that was left out may fail earlier. Show the first and shortest one.
-            for ((earlier, _) in shortestWays()) {
+            for (earlier in shortestWays(includeCovered = true)) {
                 if (earlier.size > difference.way.size) break
                 runAgain(earlier)?.let { fail(it) }
             }
@@ -42,14 +41,13 @@ internal class CodeRun<S : Any, C>(
         }
     }
 
-    /** The shortest way to each transition, in the order found, and whether the way to another transition starts with it. */
-    private fun shortestWays(): Sequence<Pair<List<Step<S>>, Boolean>> = sequence {
-        yield(emptyList<Step<S>>() to start.steps.isNotEmpty())
+    private fun shortestWays(includeCovered: Boolean): Sequence<List<Step<S>>> = sequence {
+        if (includeCovered || start.steps.isEmpty()) yield(emptyList())
         for (at in visits) {
-            val way = at.way()
+            val way by lazy(LazyThreadSafetyMode.NONE) { at.way() }
             for (step in at.steps) {
-                val isOnTheWayToMore = step.to.parent === at && step.to.action === step.action && step.to.steps.isNotEmpty()
-                yield(way + step to isOnTheWayToMore)
+                val covered = step.to.parent === at && step.to.action === step.action && step.to.steps.isNotEmpty()
+                if (includeCovered || !covered) yield(way + step)
             }
         }
     }
