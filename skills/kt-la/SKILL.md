@@ -60,7 +60,7 @@ In a state, do not use time, random numbers, outside variables, mutable collecti
 
 ## 2. Read a failure
 
-Each problem starts with a code. `order:` is the shortest way there.
+Each problem starts with a code. `order:` shows how to reach it. For a failure in a long run, the order may be longer than the shortest one.
 
 | Code | What to do |
 |---|---|

@@ -27,9 +27,9 @@ orderSpec.checkCode(
 ) { ... }
 ```
 
-A screen with 9 states and 29 transitions then opened once instead of 30 times, and took 5 to 7 seconds on an emulator instead of 21 to 27. `fewStarts` can miss a bug that an earlier step hides, so use it only where `create` is slow. kt-la does not switch it on by itself on a device, because the same test would then check less there than on your computer.
+On an emulator, a screen with 9 states and 29 transitions opened 30 times in 21 to 27 seconds with 0.1.0. With a prototype of `fewStarts = true`, it opened once in 5 to 7 seconds. `fewStarts` can miss a bug that an earlier step hides, so use it only where `create` is slow. kt-la does not switch it on by itself on a device, because the same test would then check less there than on your computer.
 
-`close` ends the code of each run, also if the run failed or the test was cancelled.
+kt-la calls `close` once for each successful `create`, even on failure or cancellation. Cancellation can interrupt a suspending cleanup. If it must finish, use `close = { withContext(NonCancellable) { it.close() } }` from kotlinx.coroutines. Make sure the cleanup cannot wait forever.
 
 ## Wait for the code
 
@@ -241,9 +241,12 @@ Make the death an action that keeps the state, `action("process death") { this }
 ```kotlin
 on("process death") {
     val before = device.executeShellCommand("pidof $APP")
+    check(before.isNotBlank())
     device.pressHome()
     check(device.wait(Until.gone(By.pkg(APP)), 5_000))
+    val deadline = android.os.SystemClock.elapsedRealtime() + 5_000
     while (device.executeShellCommand("pidof $APP") == before) {
+        check(android.os.SystemClock.elapsedRealtime() < deadline) { "The app is still running" }
         device.executeShellCommand("am kill $APP")
         Thread.sleep(50)
     }
