@@ -16,6 +16,7 @@ internal class CodeRun<S : Any, C>(
     suspend fun run() {
         exploration.requireDriver(driver)
         runShortestWays()
+        runWalk()
         exploration.requireStatesUnchanged()
     }
 
@@ -45,14 +46,45 @@ internal class CodeRun<S : Any, C>(
         }
     }
 
+    /** Goes from transition to transition with the same code, which finds what the code still keeps from earlier steps. */
+    private suspend fun runWalk() {
+        val walk = Walk(visits)
+        var next = walk.start() ?: return
+        while (true) {
+            val difference = runNew(keeps = 1_000) { code ->
+                take(code, next)
+                while (true) take(code, walk.goOn() ?: break)
+            }
+            if (difference != null) fail(shortened(difference), needsEarlierSteps = difference.isInStep && difference.way.size > 1)
+            next = walk.start() ?: return
+        }
+    }
+
+    /** Finds how many of the last steps are enough to fail after the shortest way to them. One is not: [runShortestWays] took it. */
+    private suspend fun shortened(difference: Difference<S>): Difference<S> {
+        if (!difference.isInStep) return difference
+        val way = difference.way
+        var shortest = difference
+        var low = 1
+        var high = way.size
+        while (high - low > 1) {
+            val size = if (high == way.size) minOf(low * 2, high - 1) else (low + high) / 2
+            val from = way.size - size
+            val again = runAgain(way[from - 1].to.way() + way.drop(from))
+            if (again == null) low = size else high = size
+            if (again != null && again.way.size < shortest.leftOut + shortest.way.size) shortest = again
+        }
+        return shortest
+    }
+
     private suspend fun runAlong(way: List<Step<S>>): Difference<S>? = runNew { code -> take(code, way) }
 
     /** Ignores that new code cannot be made: the failure before may have left something open, and says more. */
     private suspend fun runAgain(way: List<Step<S>>): Difference<S>? =
         runNew { code -> take(code, way) }?.takeIf { it.isInStep }
 
-    private suspend fun runNew(steps: suspend Run.(C) -> Unit): Difference<S>? {
-        val run = Run()
+    private suspend fun runNew(keeps: Int = Int.MAX_VALUE, steps: suspend Run.(C) -> Unit): Difference<S>? {
+        val run = Run(keeps)
         val code = try {
             run.call("create") { create() }
         } catch (_: Differs) {
@@ -67,8 +99,10 @@ internal class CodeRun<S : Any, C>(
         return run.difference
     }
 
-    private inner class Run {
-        private val way = mutableListOf<Step<S>>()
+    /** Remembers the last steps. A walk through a large spec has too many to keep them all. */
+    private inner class Run(private val keeps: Int) {
+        private val way = ArrayDeque<Step<S>>()
+        private var leftOut = 0
         private var expected = start
 
         /** The first difference. */
@@ -76,6 +110,10 @@ internal class CodeRun<S : Any, C>(
             private set
 
         suspend fun take(code: C, steps: List<Step<S>>) = steps.forEach { step ->
+            if (way.size == keeps) {
+                way.removeFirst()
+                leftOut++
+            }
             way += step
             expected = step.to
             call("on") { driver.actions.getValue(step.action.name)(code) }
@@ -97,16 +135,20 @@ internal class CodeRun<S : Any, C>(
             }
 
         private fun differ(code: String, isInStep: Boolean): Nothing {
-            if (difference == null) difference = Difference(way.toList(), code, isInStep)
+            if (difference == null) difference = Difference(way.toList(), leftOut, code, isInStep)
             throw Differs()
         }
     }
 
-    private fun fail(difference: Difference<S>): Nothing =
-        exploration.report.stop(Code.CODE_DIFFERS, "${order(start, difference.way)}\ncode: ${difference.code}")
+    private fun fail(difference: Difference<S>, needsEarlierSteps: Boolean = false): Nothing = exploration.report.stop(
+        Code.CODE_DIFFERS,
+        "${order(start, difference.way, difference.leftOut)}\ncode: ${difference.code}",
+        hint = if (needsEarlierSteps) " The shortest way to the last step works, so the code keeps something from an earlier step that the state does not show." else "",
+    )
 }
 
-private class Difference<S>(val way: List<Step<S>>, val code: String, val isInStep: Boolean)
+/** The steps of a run up to the one where the code differs, without the first [leftOut]. */
+private class Difference<S>(val way: List<Step<S>>, val leftOut: Int, val code: String, val isInStep: Boolean)
 
 /** Ends a run after its difference is noted. */
 private class Differs : Exception()

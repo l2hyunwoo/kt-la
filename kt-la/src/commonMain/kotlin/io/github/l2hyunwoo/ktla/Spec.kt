@@ -26,10 +26,11 @@ public class Spec<S : Any> internal constructor(
     public fun check(maxStates: Int = 1_000_000): CheckResult = Exploration(initial, definition, maxStates).run()
 
     /**
-     * Does [check], then drives real code through every transition of the spec and compares the states.
+     * Does [check], then drives real code through every transition of the spec and compares the states. It does so twice: with new
+     * code along the shortest way to each transition, and with the same code from transition to transition. The second finds bugs
+     * that need an earlier step which the state does not show, such as a timer that was not cancelled.
      *
-     * [create] makes new code in the initial state for each run. A run takes the shortest way to a transition, and checks every
-     * transition on the way. [observe] reads the state that the code shows. Make new objects
+     * [create] makes new code in the initial state for each run. [observe] reads the state that the code shows. Make new objects
      * each time and do not share a coroutine scope that the code cancels, because what one run leaves behind can hide a bug in the
      * next. Only what the spec allows is tried. To check that the code refuses something, add an action that keeps the state.
      *

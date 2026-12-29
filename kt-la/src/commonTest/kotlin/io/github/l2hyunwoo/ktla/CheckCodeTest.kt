@@ -124,8 +124,8 @@ class CheckCodeTest {
         assertEquals("CODE_DIFFERS\norder:\n  start: 0\ncode: 1", problem(error))
     }
 
-    /** The runs of [counter]: "add, add, reset" and "add, add, add when full". */
-    private val comparisons = listOf(4, 4)
+    /** The runs of [counter]: "add, add, reset", "add, add, add when full", and one that goes on through every transition. */
+    private val comparisons = listOf(4, 4, 7)
 
     @Test
     fun comparesEveryStepOfEveryRun() = runTest {
