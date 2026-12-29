@@ -153,14 +153,22 @@ class CloseTest {
 
     @Test
     fun showsTheStepsBeforeAFailureToClose() = inBothModes { fewStarts ->
-        val error = assertFailsWith<SpecError> { checkCounter(fewStarts, close = { check(created < 0) { "leak" } }) }
-        assertContains(error.message!!, "leak")
+        var starts = 0
+        var attempts = 0
+        val error = assertFailsWith<SpecError> {
+            checkCounter(fewStarts, create = { starts++ }, close = { attempts++; error("leak $attempts") })
+        }
+        assertEquals(1, starts)
+        assertEquals(1, attempts)
+        assertContains(error.message!!, "leak 1")
         assertContains(error.message!!, "  1. add: 1\n")
     }
 
     @Test
     fun doesNotCloseWhatWasNotCreated() = inBothModes { fewStarts ->
-        val error = assertFailsWith<SpecError> { checkCounter(fewStarts, create = { error("no") }) }
+        var attempts = 0
+        val error = assertFailsWith<SpecError> { checkCounter(fewStarts, create = { attempts++; error("no") }) }
+        assertEquals(1, attempts)
         assertContains(error.message!!, "  start: 0\ncode: create threw")
         assertEquals(0, closed)
     }

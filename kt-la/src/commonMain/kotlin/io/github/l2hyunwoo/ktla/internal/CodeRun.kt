@@ -32,6 +32,7 @@ internal class CodeRun<S : Any, C>(
         for ((way, isCovered) in shortestWays()) {
             if (isCovered) continue
             val difference = runAlong(way) ?: continue
+            if (!difference.isInStep) fail(difference)
             // A way that was left out may fail earlier. Show the first and shortest one.
             for ((earlier, _) in shortestWays()) {
                 if (earlier.size > difference.way.size) break
