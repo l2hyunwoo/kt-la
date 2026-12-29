@@ -49,9 +49,10 @@ public class Spec<S : Any> internal constructor(
     /**
      * Does the same for code that has to be closed, such as files, databases and screens.
      *
-     * [close] ends the code of each run, also after a failure. It is not called if [create] throws. If the test is cancelled while
-     * the code runs, [close] still runs to its end, but without the job and the other context of the test, so it must not wait
-     * forever.
+     * [close] ends the code of each run, also after a failure. It is not called if [create] throws. If the code throws a cancellation
+     * exception, [close] runs with only the dispatcher. Otherwise it runs in the caller's context, where cancellation can
+     * interrupt it. For suspending cleanup that must finish, use `withContext(NonCancellable)` from kotlinx.coroutines
+     * inside [close] and make sure it cannot wait forever.
      *
      * With [fewStarts] only the second kind of run happens: the same code goes from transition to transition, and new code is made
      * only if no transition that is left can be reached. Use it when [create] is slow, for example for a screen on a device. It can

@@ -2,6 +2,7 @@ package io.github.l2hyunwoo.ktla
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
@@ -13,6 +14,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertContains
@@ -106,6 +108,27 @@ class CloseTest {
     fun closesInTheContextOfTheTest() = inBothModes { fewStarts ->
         val test = currentCoroutineContext().job
         checkCounter(fewStarts, close = { assertEquals(test, currentCoroutineContext().job) })
+    }
+
+    @Test
+    fun canFinishCleanupWhenAnActionCancelsAndReturns() = inBothModes { fewStarts ->
+        var released = 0
+        created = 0
+        val job = launch {
+            checkCounter(fewStarts, reset = {
+                it.value = 0
+                currentCoroutineContext().cancel()
+            }, close = {
+                withContext(NonCancellable) {
+                    delay(1)
+                    released++
+                }
+            })
+        }
+        job.join()
+        assertTrue(job.isCancelled)
+        assertTrue(created > 0)
+        assertEquals(created, released)
     }
 
     @Test
