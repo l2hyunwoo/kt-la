@@ -1,0 +1,20 @@
+strict digraph DiskGraph {
+node [shape=box,style=rounded]
+nodesep=0.35;
+subgraph cluster_graph {
+color="white";
+-4064768050251333320 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {}",style = filled]
+-4064768050251333320 -> -2336190107866878934 [label="Send(ann,1)",color="black",fontcolor="black"];
+-2336190107866878934 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"idle\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"idle\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1]>>\n/\\ printed = {}"];
+-4064768050251333320 -> 1835537036867029544 [label="Send(ann,2)",color="black",fontcolor="black"];
+1835537036867029544 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"idle\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"idle\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2]>>\n/\\ printed = {}"];
+-4064768050251333320 -> 2908322188531102316 [label="Send(bob,1)",color="black",fontcolor="black"];
+2908322188531102316 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"idle\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1]>>\n/\\ printed = {}"];
+-4064768050251333320 -> -1247105860265569170 [label="Send(bob,2)",color="black",fontcolor="black"];
+-1247105860265569170 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"idle\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2]>>\n/\\ printed = {}"];
+-2336190107866878934 -> 4798136898263766845 [label="PrintOldest",color="black",fontcolor="black"];
+4798136898263766845 [label="/\\ user = (ann :> \"done\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 1]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 1]}"];
+{rank = same; -4064768050251333320;}
+{rank = same; -2336190107866878934;}
+}
+}

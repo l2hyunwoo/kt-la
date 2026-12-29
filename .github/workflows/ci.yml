@@ -21,7 +21,7 @@ jobs:
         include:
           - name: JVM
             os: ubuntu-latest
-            tasks: ":kt-la:jvmTest"
+            tasks: ":kt-la:jvmTest :kt-la-plus:checkKotlinAbi :kt-la-plus:test"
           - name: Apple and public API
             os: macos-latest
             tasks: ":kt-la:checkKotlinAbi :kt-la:compileKotlinIosArm64 :kt-la:macosArm64Test :kt-la:iosSimulatorArm64Test"
@@ -38,3 +38,24 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - name: Test
         run: ./gradlew ${{ matrix.tasks }} --continue
+
+  # The graph format of TLC is made for pictures and may change. This reads what the current TLC writes.
+  tlc:
+    name: Graphs of the current TLC
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Download TLC
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/tla2tools.jar" https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar
+          java -cp "$RUNNER_TEMP/tla2tools.jar" tlc2.TLC -help | tail -2
+      - name: Test
+        run: TLC_JAR="$RUNNER_TEMP/tla2tools.jar" ./gradlew :kt-la-plus:test

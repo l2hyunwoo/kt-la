@@ -1,0 +1,35 @@
+strict digraph DiskGraph {
+node [shape=box,style=rounded]
+nodesep=0.35;
+subgraph cluster_graph {
+color="white";
+-7027248595005161698 [label="at = 0",style = filled]
+-7027248595005161698 -> -5857400974037413987 [label="Up",color="black",fontcolor="black"];
+-5857400974037413987 [label="at = 1",tooltip="at = 1"];
+-5857400974037413987 -> -8164605589332456 [label="Up",color="black",fontcolor="black"];
+-8164605589332456 [label="at = 2",tooltip="at = 2"];
+-8164605589332456 -> -3517706934767685989 [label="Up",color="black",fontcolor="black"];
+-3517706934767685989 [label="at = 3",tooltip="at = 3"];
+-3517706934767685989 -> 6722655215022275858 [label="Up",color="black",fontcolor="black"];
+6722655215022275858 [label="at = 4",tooltip="at = 4"];
+6722655215022275858 -> 7892502509572836753 [label="Up",color="black",fontcolor="black"];
+7892502509572836753 [label="at = 5",tooltip="at = 5"];
+7892502509572836753 -> 4382960919053016084 [label="Up",color="black",fontcolor="black"];
+4382960919053016084 [label="at = 6",tooltip="at = 6"];
+4382960919053016084 -> 873418778853026967 [label="Up",color="black",fontcolor="black"];
+873418778853026967 [label="at = 7",tooltip="at = 7"];
+873418778853026967 -> 5291211232639455553 [label="Up",color="black",fontcolor="black"];
+5291211232639455553 [label="at = 8",tooltip="at = 8"];
+5291211232639455553 -> 8764654611344368066 [label="Up",color="black",fontcolor="black"];
+8764654611344368066 [label="at = 9",tooltip="at = 9"];
+{rank = same; -7027248595005161698;}
+{rank = same; -5857400974037413987;}
+{rank = same; -8164605589332456;}
+{rank = same; -3517706934767685989;}
+{rank = same; 6722655215022275858;}
+{rank = same; 7892502509572836753;}
+{rank = same; 4382960919053016084;}
+{rank = same; 873418778853026967;}
+{rank = same; 5291211232639455553;}
+}
+}

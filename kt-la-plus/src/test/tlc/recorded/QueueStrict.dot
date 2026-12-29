@@ -1,0 +1,75 @@
+strict digraph DiskGraph {
+node [shape=box,style=rounded]
+nodesep=0.35;
+subgraph cluster_graph {
+color="white";
+8267076934517267727 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {}",style = filled]
+8267076934517267727 -> -7495897281838358769 [label="Send(ann,1)",color="black",fontcolor="black"];
+-7495897281838358769 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"idle\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"idle\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1]>>\n/\\ printed = {}"];
+8267076934517267727 -> 1935404869558958006 [label="Send(ann,2)",color="black",fontcolor="black"];
+1935404869558958006 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"idle\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"idle\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2]>>\n/\\ printed = {}"];
+8267076934517267727 -> 4658821805228385570 [label="Send(bob,1)",color="black",fontcolor="black"];
+4658821805228385570 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"idle\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1]>>\n/\\ printed = {}"];
+8267076934517267727 -> -3637293432066454117 [label="Send(bob,2)",color="black",fontcolor="black"];
+-3637293432066454117 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"idle\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2]>>\n/\\ printed = {}"];
+-7495897281838358769 -> 4805826430469716953 [label="PrintOldest",color="black",fontcolor="black"];
+4805826430469716953 [label="/\\ user = (ann :> \"done\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 1]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 1]}"];
+-7495897281838358769 -> 4890274550252417836 [label="Send(bob,1)",color="black",fontcolor="black"];
+4890274550252417836 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1], [owner |-> bob, pages |-> 1]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1], [owner |-> bob, pages |-> 1]>>\n/\\ printed = {}"];
+-7495897281838358769 -> -3530972115156624491 [label="Send(bob,2)",color="black",fontcolor="black"];
+-3530972115156624491 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1], [owner |-> bob, pages |-> 2]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1], [owner |-> bob, pages |-> 2]>>\n/\\ printed = {}"];
+1935404869558958006 -> 2126683463433931366 [label="PrintOldest",color="black",fontcolor="black"];
+2126683463433931366 [label="/\\ user = (ann :> \"done\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 2]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"idle\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 2]}"];
+1935404869558958006 -> -5030147281949704986 [label="Send(bob,1)",color="black",fontcolor="black"];
+-5030147281949704986 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2], [owner |-> bob, pages |-> 1]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2], [owner |-> bob, pages |-> 1]>>\n/\\ printed = {}"];
+1935404869558958006 -> 3968686018719618143 [label="Send(bob,2)",color="black",fontcolor="black"];
+3968686018719618143 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2], [owner |-> bob, pages |-> 2]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2], [owner |-> bob, pages |-> 2]>>\n/\\ printed = {}"];
+4658821805228385570 -> 3026739825921362889 [label="PrintOldest",color="black",fontcolor="black"];
+3026739825921362889 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> bob, pages |-> 1]}",tooltip="/\\ user = (ann :> \"idle\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> bob, pages |-> 1]}"];
+4658821805228385570 -> 2495911259045295510 [label="Send(ann,1)",color="black",fontcolor="black"];
+2495911259045295510 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1], [owner |-> ann, pages |-> 1]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1], [owner |-> ann, pages |-> 1]>>\n/\\ printed = {}"];
+4658821805228385570 -> -5800201693322748625 [label="Send(ann,2)",color="black",fontcolor="black"];
+-5800201693322748625 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1], [owner |-> ann, pages |-> 2]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1], [owner |-> ann, pages |-> 2]>>\n/\\ printed = {}"];
+-3637293432066454117 -> 8445345718095051382 [label="PrintOldest",color="black",fontcolor="black"];
+8445345718095051382 [label="/\\ user = (ann :> \"idle\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> bob, pages |-> 2]}",tooltip="/\\ user = (ann :> \"idle\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> bob, pages |-> 2]}"];
+-3637293432066454117 -> -2643701588776256932 [label="Send(ann,1)",color="black",fontcolor="black"];
+-2643701588776256932 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2], [owner |-> ann, pages |-> 1]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2], [owner |-> ann, pages |-> 1]>>\n/\\ printed = {}"];
+-3637293432066454117 -> 6227746232936223461 [label="Send(ann,2)",color="black",fontcolor="black"];
+6227746232936223461 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2], [owner |-> ann, pages |-> 2]>>\n/\\ printed = {}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2], [owner |-> ann, pages |-> 2]>>\n/\\ printed = {}"];
+4805826430469716953 -> 4805826430469716953 [label="CancelLate(ann)",color="black",fontcolor="black"];
+4805826430469716953 -> -8713092660710675585 [label="Send(bob,1)",color="black",fontcolor="black"];
+-8713092660710675585 [label="/\\ user = (ann :> \"done\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1]>>\n/\\ printed = {[owner |-> ann, pages |-> 1]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 1]>>\n/\\ printed = {[owner |-> ann, pages |-> 1]}"];
+4805826430469716953 -> 5904826445956696419 [label="Send(bob,2)",color="black",fontcolor="black"];
+5904826445956696419 [label="/\\ user = (ann :> \"done\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2]>>\n/\\ printed = {[owner |-> ann, pages |-> 1]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"waits\")\n/\\ waiting = <<[owner |-> bob, pages |-> 2]>>\n/\\ printed = {[owner |-> ann, pages |-> 1]}"];
+4890274550252417836 -> -8713092660710675585 [label="PrintOldest",color="black",fontcolor="black"];
+4890274550252417836 -> 4658821805228385570 [label="Cancel(ann)",color="black",fontcolor="black"];
+-3530972115156624491 -> 5904826445956696419 [label="PrintOldest",color="black",fontcolor="black"];
+-5030147281949704986 -> -2871565273079539008 [label="PrintOldest",color="black",fontcolor="black"];
+-5030147281949704986 -> 4658821805228385570 [label="Cancel(ann)",color="black",fontcolor="black"];
+3968686018719618143 -> 1063111903027214556 [label="PrintOldest",color="black",fontcolor="black"];
+3026739825921362889 -> -8153337429931372568 [label="Send(ann,1)",color="black",fontcolor="black"];
+-8153337429931372568 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"done\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1]>>\n/\\ printed = {[owner |-> bob, pages |-> 1]}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"done\")\n/\\ waiting = <<[owner |-> ann, pages |-> 1]>>\n/\\ printed = {[owner |-> bob, pages |-> 1]}"];
+3026739825921362889 -> 6358888007807364596 [label="Send(ann,2)",color="black",fontcolor="black"];
+6358888007807364596 [label="/\\ user = (ann :> \"waits\" @@ bob :> \"done\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2]>>\n/\\ printed = {[owner |-> bob, pages |-> 1]}",tooltip="/\\ user = (ann :> \"waits\" @@ bob :> \"done\")\n/\\ waiting = <<[owner |-> ann, pages |-> 2]>>\n/\\ printed = {[owner |-> bob, pages |-> 1]}"];
+2495911259045295510 -> -8153337429931372568 [label="PrintOldest",color="black",fontcolor="black"];
+2495911259045295510 -> -7495897281838358769 [label="Cancel(bob)",color="black",fontcolor="black"];
+-5800201693322748625 -> 6358888007807364596 [label="PrintOldest",color="black",fontcolor="black"];
+-2643701588776256932 -> -3320489703996473769 [label="PrintOldest",color="black",fontcolor="black"];
+-2643701588776256932 -> -7495897281838358769 [label="Cancel(bob)",color="black",fontcolor="black"];
+6227746232936223461 -> 508211907281329227 [label="PrintOldest",color="black",fontcolor="black"];
+-8713092660710675585 -> -4470300468451961581 [label="PrintOldest",color="black",fontcolor="black"];
+-4470300468451961581 [label="/\\ user = (ann :> \"done\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 1], [owner |-> bob, pages |-> 1]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 1], [owner |-> bob, pages |-> 1]}"];
+5904826445956696419 -> -7006321660541180756 [label="PrintOldest",color="black",fontcolor="black"];
+-7006321660541180756 [label="/\\ user = (ann :> \"done\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 1], [owner |-> bob, pages |-> 2]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 1], [owner |-> bob, pages |-> 2]}"];
+-2871565273079539008 -> 7753463634203697244 [label="PrintOldest",color="black",fontcolor="black"];
+7753463634203697244 [label="/\\ user = (ann :> \"done\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 2], [owner |-> bob, pages |-> 1]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 2], [owner |-> bob, pages |-> 1]}"];
+1063111903027214556 -> 3795145677133517283 [label="PrintOldest",color="black",fontcolor="black"];
+3795145677133517283 [label="/\\ user = (ann :> \"done\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 2], [owner |-> bob, pages |-> 2]}",tooltip="/\\ user = (ann :> \"done\" @@ bob :> \"done\")\n/\\ waiting = <<>>\n/\\ printed = {[owner |-> ann, pages |-> 2], [owner |-> bob, pages |-> 2]}"];
+-8153337429931372568 -> -4470300468451961581 [label="PrintOldest",color="black",fontcolor="black"];
+6358888007807364596 -> 7753463634203697244 [label="PrintOldest",color="black",fontcolor="black"];
+{rank = same; 8267076934517267727;}
+{rank = same; -7495897281838358769;4658821805228385570;-3637293432066454117;1935404869558958006;}
+{rank = same; -2643701588776256932;4805826430469716953;3968686018719618143;-5800201693322748625;4890274550252417836;-5030147281949704986;6227746232936223461;-3530972115156624491;3026739825921362889;2495911259045295510;}
+{rank = same; -2871565273079539008;6358888007807364596;-8153337429931372568;1063111903027214556;5904826445956696419;-8713092660710675585;}
+}
+}
