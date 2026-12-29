@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.internal
 
 /** Plans how one run after another takes every step of the graph, with few starts and few steps that were already taken. */

@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.internal
 
 import io.github.l2hyunwoo.ktla.CodeDriver
@@ -86,8 +89,7 @@ internal class CodeRun<S : Any, C>(
     private suspend fun runAlong(way: List<Step<S>>): Difference<S>? = runNew { code -> take(code, way) }
 
     /** Ignores that new code cannot be made or closed: the failure before may have left something open, and says more. */
-    private suspend fun runAgain(way: List<Step<S>>): Difference<S>? =
-        runNew(ignoresClose = true) { code -> take(code, way) }?.takeIf { it.isInStep }
+    private suspend fun runAgain(way: List<Step<S>>): Difference<S>? = runNew(ignoresClose = true) { code -> take(code, way) }?.takeIf { it.isInStep }
 
     private suspend fun runNew(keeps: Int = Int.MAX_VALUE, ignoresClose: Boolean = false, steps: suspend Run.(C) -> Unit): Difference<S>? {
         val run = Run(keeps)
@@ -139,14 +141,13 @@ internal class CodeRun<S : Any, C>(
             if (expected.state != shown) differ("$shown", isInStep = true)
         }
 
-        suspend fun <T> call(name: String, block: suspend () -> T): T =
-            try {
-                block()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Throwable) {
-                differ("$name threw $error", isInStep = name == "on" || name == "observe")
-            }
+        suspend fun <T> call(name: String, block: suspend () -> T): T = try {
+            block()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            differ("$name threw $error", isInStep = name == "on" || name == "observe")
+        }
 
         private fun differ(code: String, isInStep: Boolean): Nothing {
             if (difference == null) difference = Difference(way.toList(), leftOut, code, isInStep)

@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla
 
 import kotlin.test.Test
@@ -213,8 +216,7 @@ class EventuallyTest {
 
     @Test
     fun saysSinceWhenTheGoalWaits() {
-        fun since(after: Set<Int>, reached: Set<Int>) =
-            problem(graph(0 to 1, 1 to 2, 2 to 3, after = after, reached = reached)).substringAfter("waiting since ").substringBefore(",")
+        fun since(after: Set<Int>, reached: Set<Int>) = problem(graph(0 to 1, 1 to 2, 2 to 3, after = after, reached = reached)).substringAfter("waiting since ").substringBefore(",")
         assertEquals("the start", since(after = setOf(0, 1, 2, 3), reached = setOf(9)))
         assertEquals("step 1", since(after = setOf(1, 3), reached = setOf(0)))
         assertEquals("step 2", since(after = setOf(0, 2, 3), reached = setOf(1)))

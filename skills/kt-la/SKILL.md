@@ -90,11 +90,13 @@ Do this at least once for each `always`.
 ```kotlin
 @Test
 fun codeFollowsSpec() = runTest {
-    println(orderSpec.checkCode(create = { OrderViewModel() }, observe = { it.toOrder() }) {
-        on("pay") { it.pay() }
-        on("ship") { it.ship() }
-        on("refund") { it.refund() }
-    })
+    println(
+        orderSpec.checkCode(create = { OrderViewModel() }, observe = { it.toOrder() }) {
+            on("pay") { it.pay() }
+            on("ship") { it.ship() }
+            on("refund") { it.refund() }
+        },
+    )
 }
 ```
 

@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.internal
 
 import io.github.l2hyunwoo.ktla.Action
@@ -113,8 +116,7 @@ internal class Exploration<S : Any>(
     private fun nextStates(at: Visit<S>, unchanged: UnchangedState): List<Pair<Action<S>, S>> {
         fun possible() = spec.actions.filter { report.call(at, it.name) { it.enabled(at.state) } }
         fun next(action: Action<S>) = report.call(at, action.name) { action.next(at.state) }
-        fun differs(action: Action<S>): Nothing =
-            report.stop(Code.NOT_REPEATABLE, "in: ${action.name} gives a different result each time\n${at.order()}")
+        fun differs(action: Action<S>): Nothing = report.stop(Code.NOT_REPEATABLE, "in: ${action.name} gives a different result each time\n${at.order()}")
 
         val actions = possible()
         unchanged.require("enabled")

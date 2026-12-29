@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.internal
 
 import io.github.l2hyunwoo.ktla.SpecError
@@ -35,12 +38,11 @@ internal class Report {
     }
 
     /** Runs a condition or an action of the spec. */
-    fun <T> call(at: Visit<*>, name: String, block: () -> T): T =
-        try {
-            block()
-        } catch (error: Throwable) {
-            stop(Code.THREW, "in: $name\nerror: $error\n${at.order()}")
-        }
+    fun <T> call(at: Visit<*>, name: String, block: () -> T): T = try {
+        block()
+    } catch (error: Throwable) {
+        stop(Code.THREW, "in: $name\nerror: $error\n${at.order()}")
+    }
 
     private fun problem(code: Code, details: String) = "$code\n$details\ndo: ${code.nextStep}"
 

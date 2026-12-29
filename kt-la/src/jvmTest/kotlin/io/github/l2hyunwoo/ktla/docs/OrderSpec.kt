@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.docs
 
 import io.github.l2hyunwoo.ktla.spec
@@ -26,11 +29,13 @@ internal abstract class OrderSpec {
 
     @Test
     fun codeFollowsSpec() = runTest {
-        println(orderSpec.checkCode(create = { OrderViewModel() }, observe = { it.toOrder() }) {
-            on("pay") { it.pay() }
-            on("ship") { it.ship() }
-            on("refund") { it.refund() }
-        })
+        println(
+            orderSpec.checkCode(create = { OrderViewModel() }, observe = { it.toOrder() }) {
+                on("pay") { it.pay() }
+                on("ship") { it.ship() }
+                on("refund") { it.refund() }
+            },
+        )
     }
 
     class OrderViewModel {
