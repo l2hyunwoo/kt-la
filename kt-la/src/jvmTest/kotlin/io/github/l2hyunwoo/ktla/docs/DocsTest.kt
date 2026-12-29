@@ -70,7 +70,7 @@ class DocsTest {
 
     @Test
     fun guideShowsRealCode() {
-        assertFrom(List(3) { "LoginCode" } + List(3) { "NoteFiles" } + List(2) { "TaskDatabase" }, guideBlocks(), "real-code.md")
+        assertFrom(List(3) { "LoginCodeExample" } + List(3) { "NoteFilesExample" } + List(2) { "TaskDatabaseExample" }, guideBlocks(), "real-code.md")
     }
 
     @Test

@@ -34,14 +34,14 @@ configure<com.diffplug.gradle.spotless.SpotlessExtension> {
 }
 
 object KotlinLayout : com.diffplug.spotless.FormatterFunc, java.io.Serializable {
-    private const val header = "// Copyright 2026 HyunWoo Lee\n// SPDX-License-Identifier: Apache-2.0\n\n"
+    private const val HEADER = "// Copyright 2026 HyunWoo Lee\n// SPDX-License-Identifier: Apache-2.0\n\n"
 
     override fun apply(source: String): String = buildString {
         val notice = source.lineSequence().takeWhile {
             val line = it.trimStart()
             line.isEmpty() || line.startsWith("//") || line.startsWith("/*") || line.startsWith("*")
         }
-        if (notice.none { it.contains("Copyright", ignoreCase = true) }) append(header)
+        if (notice.none { it.contains("Copyright", ignoreCase = true) }) append(HEADER)
 
         val lexer = KotlinLexer()
         lexer.start(source)
