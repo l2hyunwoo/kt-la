@@ -15,7 +15,7 @@ class ReadTlcGraphTest {
 
     @Test
     fun readsEveryKindOfValue() {
-        val m = ModelValue("m")
+        val m = TlcModelValue("m")
         val graph = Graphs("Values").read { it }
         assertEquals(listOf<Any>(listOf(1, "a, (b)"), m), graph.actions.single().arguments)
         assertEquals("Set", graph.actions.single().name)

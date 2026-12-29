@@ -1,17 +1,3 @@
-public final class io/github/l2hyunwoo/ktla/plus/ModelValue {
-	public static final synthetic fun box-impl (Ljava/lang/String;)Lio/github/l2hyunwoo/ktla/plus/ModelValue;
-	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
-	public fun equals (Ljava/lang/Object;)Z
-	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
-	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
-	public final fun getName ()Ljava/lang/String;
-	public fun hashCode ()I
-	public static fun hashCode-impl (Ljava/lang/String;)I
-	public fun toString ()Ljava/lang/String;
-	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
-	public final synthetic fun unbox-impl ()Ljava/lang/String;
-}
-
 public final class io/github/l2hyunwoo/ktla/plus/TlcAction {
 	public final fun getArguments ()Ljava/util/List;
 	public final fun getLabel ()Ljava/lang/String;
@@ -28,5 +14,19 @@ public final class io/github/l2hyunwoo/ktla/plus/TlcGraph {
 
 public final class io/github/l2hyunwoo/ktla/plus/TlcGraphKt {
 	public static final fun readTlcGraph (Ljava/io/File;Ljava/io/File;Ljava/io/File;Lkotlin/jvm/functions/Function1;)Lio/github/l2hyunwoo/ktla/plus/TlcGraph;
+}
+
+public final class io/github/l2hyunwoo/ktla/plus/TlcModelValue {
+	public static final synthetic fun box-impl (Ljava/lang/String;)Lio/github/l2hyunwoo/ktla/plus/TlcModelValue;
+	public static fun constructor-impl (Ljava/lang/String;)Ljava/lang/String;
+	public fun equals (Ljava/lang/Object;)Z
+	public static fun equals-impl (Ljava/lang/String;Ljava/lang/Object;)Z
+	public static final fun equals-impl0 (Ljava/lang/String;Ljava/lang/String;)Z
+	public final fun getName ()Ljava/lang/String;
+	public fun hashCode ()I
+	public static fun hashCode-impl (Ljava/lang/String;)I
+	public fun toString ()Ljava/lang/String;
+	public static fun toString-impl (Ljava/lang/String;)Ljava/lang/String;
+	public final synthetic fun unbox-impl ()Ljava/lang/String;
 }
 

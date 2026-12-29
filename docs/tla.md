@@ -39,8 +39,8 @@ fun codeFollowsSpec() = runTest {
     graph.spec.checkCode(create = { PrintQueue(listOf("ann", "bob")) }, observe = { it.state() }) {
         for (action in graph.actions) on(action.label) { queue ->
             when (action.name) {
-                "Send" -> queue.send("${action.arguments[0]}", action.arguments[1] as Int)
-                "Cancel", "CancelLate" -> queue.cancel("${action.arguments[0]}")
+                "Send" -> queue.send((action.arguments[0] as TlcModelValue).name, action.arguments[1] as Int)
+                "Cancel", "CancelLate" -> queue.cancel((action.arguments[0] as TlcModelValue).name)
                 "PrintOldest" -> queue.print()
                 else -> error("There is no code for $action")
             }
@@ -57,7 +57,7 @@ Keep the `else` branch. Without it an action that you forgot does nothing, and w
 | set, sequence | `Set`, `List` |
 | record | `Map<String, Any>` |
 | function | `Map<Any, Any>`, or a `List` if its domain is `1..n` or empty, because that is the same value in TLA+ |
-| model value | `ModelValue` |
+| model value | `TlcModelValue` |
 
 ## What is refused
 

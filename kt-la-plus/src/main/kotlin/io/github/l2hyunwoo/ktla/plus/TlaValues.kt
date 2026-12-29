@@ -41,7 +41,7 @@ internal class TlaValues(private val text: String) {
         "FALSE" -> false
 
         else -> word.toIntOrNull()?.let { if (take("..")) (it..word().toInt()).toSet() else it }
-            ?: ModelValue(word.also { require(it.first().isLetter() || it.first() == '_') { failure("a value") } })
+            ?: TlcModelValue(word.also { require(it.first().isLetter() || it.first() == '_') { failure("a value") } })
     }
 
     private fun record(): Map<Any, Any> = buildMap {

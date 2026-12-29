@@ -53,8 +53,8 @@ class PrintQueueTest {
         for (action in graph.actions) {
             on(action.label) { queue ->
                 when (action.name) {
-                    "Send" -> queue.send("${action.arguments[0]}", action.arguments[1] as Int)
-                    "Cancel", "CancelLate" -> queue.cancel("${action.arguments[0]}")
+                    "Send" -> queue.send((action.arguments[0] as TlcModelValue).name, action.arguments[1] as Int)
+                    "Cancel", "CancelLate" -> queue.cancel((action.arguments[0] as TlcModelValue).name)
                     "PrintOldest" -> queue.print()
                     else -> error("There is no code for $action")
                 }

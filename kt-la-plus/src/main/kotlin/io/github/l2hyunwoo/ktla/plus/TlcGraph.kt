@@ -25,7 +25,7 @@ import java.io.File
  * | set, sequence | `Set`, `List` |
  * | record | `Map<String, Any>` |
  * | function | `Map<Any, Any>`, or a `List` if its domain is `1..n` or empty, because that is the same value in TLA+ |
- * | model value | [ModelValue] |
+ * | model value | [TlcModelValue] |
  *
  * Two different TLA+ states must not give the same state.
  */
@@ -105,6 +105,6 @@ public class TlcAction internal constructor(
 
 /** A model value of TLC, such as `r1` in `CONSTANT R = {r1, r2}`. */
 @JvmInline
-public value class ModelValue(public val name: String) {
+public value class TlcModelValue(public val name: String) {
     override fun toString(): String = name
 }
