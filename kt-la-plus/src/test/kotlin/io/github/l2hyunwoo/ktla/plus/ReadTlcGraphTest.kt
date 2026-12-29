@@ -49,6 +49,21 @@ class ReadTlcGraphTest {
     }
 
     @Test
+    fun refusesMissingTransitionsEvenWithAConstraint() {
+        val cut = Files.createTempFile("cut", ".dot").toFile()
+        try {
+            val lines = File(recorded, "SmallNear.dot").readLines()
+            cut.writeText(lines.filterNot { " -> " in it }.joinToString("\n"))
+            val error = assertFailsWith<IllegalArgumentException> {
+                readTlcGraph(cut, File(recorded, "SmallNear.log"), File("src/test/tlc/SmallNear.cfg")) { it }
+            }
+            assertContains(error.message!!, "Only 1 of 4 states are reachable")
+        } finally {
+            cut.delete()
+        }
+    }
+
+    @Test
     fun refusesARunThatStoppedEarly() {
         assertContains(refusal(Graphs("QueueStopped", "Queue")), "TLC did not finish without an error")
     }

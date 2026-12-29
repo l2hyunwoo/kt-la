@@ -25,7 +25,9 @@ java -Dfile.encoding=UTF-8 -cp tla2tools.jar tlc2.TLC -deadlock -dump dot,action
 
 ```kotlin
 val graph = readTlcGraph(File("Queue.dot"), output = File("Queue.log"), config = File("Queue.cfg")) { state ->
+    fun job(value: Any) = (value as Map<String, Any>).let { Job("${it["owner"]}", it["pages"] as Int) }
     Queue(
+        printed = (state["printed"] as Set<Any>).map(::job).toSet(),
         waiting = (state["waiting"] as List<Any>).map(::job),
         users = (state["user"] as Map<Any, String>).mapKeys { "${it.key}" },
     )
@@ -34,11 +36,11 @@ val graph = readTlcGraph(File("Queue.dot"), output = File("Queue.log"), config =
 @Test
 fun codeFollowsSpec() = runTest {
     println(graph)
-    graph.spec.checkCode(create = { PrintQueue() }, observe = { it.state() }) {
+    graph.spec.checkCode(create = { PrintQueue(listOf("ann", "bob")) }, observe = { it.state() }) {
         for (action in graph.actions) on(action.label) { queue ->
             when (action.name) {
                 "Send" -> queue.send("${action.arguments[0]}", action.arguments[1] as Int)
-                "Cancel" -> queue.cancel("${action.arguments[0]}")
+                "Cancel", "CancelLate" -> queue.cancel("${action.arguments[0]}")
                 "PrintOldest" -> queue.print()
                 else -> error("There is no code for $action")
             }
@@ -66,12 +68,12 @@ Wrong code could pass on these graphs, so `readTlcGraph` throws an exception tha
 - One action leads to several states, as in `Send == \E u \in Users : ...`. The code cannot know which one to take. Write `Send(u)` and choose `u` in `Next`. Give each action a name of its own: TLC writes only `Next` for a step that has none.
 - There is more than one initial state.
 - The configuration has `SYMMETRY`, `VIEW` or `ALIAS`, or the dump has an option that changes the graph, such as `strict`.
-- The number of states or transitions is not the one that TLC printed.
+- A state is unreachable from the initial state, or the counts disagree with the TLC output after accounting for constraints.
 - Your function gives the same state for two different TLA+ states.
 
 ## What a pass does not prove
 
-- A `CONSTRAINT` cuts the graph. The transitions that leave it are not checked. Print the graph to see how many.
+- A `CONSTRAINT` cuts the graph. The transitions that leave it are not checked. Print the graph to see how many. TLC does not list which transitions it omitted. If a DOT file loses an edge but all states remain reachable, the reader can mistake that loss for a constraint. Always use the original files from the same run.
 - An action that is not possible in a state is not tried there. See [all limits](limits.md).
 - TLC leaves out arguments that come from a variable, as in `Send(x)`. `arguments` is empty then.
 - Fairness and `[]<>` say something about endless runs. TLC checks them in the spec, but nothing checks them in the code.

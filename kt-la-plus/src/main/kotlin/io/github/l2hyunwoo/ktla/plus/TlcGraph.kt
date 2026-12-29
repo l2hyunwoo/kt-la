@@ -65,8 +65,18 @@ public class TlcGraph<S : Any> private constructor(
                         "In the TLA+ spec, give each choice an action or an argument of its own, such as \\E u \\in Users : Send(u)."
                 }
             }
+            val initial = states.getValue(graph.initial.single())
+            val reached = hashSetOf(initial)
+            val pending = ArrayDeque<S>()
+            pending.add(initial)
+            while (pending.isNotEmpty()) {
+                for (next in steps[pending.removeFirst()]?.values.orEmpty()) {
+                    if (reached.add(next)) pending.add(next)
+                }
+            }
+            require(reached.size == states.size) { "Only ${reached.size} of ${states.size} states are reachable. Check the DOT file for missing transitions." }
             val actions = graph.edges.map { it.label }.distinct().map { TlcAction(it) }
-            val spec = spec(states.getValue(graph.initial.single())) {
+            val spec = spec(initial) {
                 for (action in actions) action(action.label, { steps[this]?.containsKey(action.label) == true }) { steps.getValue(this).getValue(action.label) }
                 mayStop { true }
             }
