@@ -28,10 +28,14 @@ internal class Visit<S>(val state: S, text: String, val parent: Visit<S>?, val a
 
     fun path(): List<Visit<S>> = generateSequence(this) { it.parent }.toList().asReversed()
 
-    fun order(): String = path().joinToString("\n", prefix = "order:\n") {
-        if (it.action == null) "  start: ${it.state}" else line(it.depth, it.action, it.state)
-    }
+    /** The steps of [path]. */
+    fun way(): List<Step<S>> = path().drop(1).map { Step(it.action!!, it) }
+
+    fun order(): String = order(path().first(), way())
 }
+
+internal fun <S> order(start: Visit<S>, way: List<Step<S>>): String =
+    (listOf("order:", "  start: ${start.state}") + way.mapIndexed { i, step -> line(i + 1, step.action, step.to.state) }).joinToString("\n")
 
 internal fun <S> line(number: Int, action: Action<S>, state: S): String = "  $number. ${action.name}: $state"
 

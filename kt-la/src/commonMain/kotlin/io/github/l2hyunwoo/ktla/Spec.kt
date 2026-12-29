@@ -1,7 +1,7 @@
 package io.github.l2hyunwoo.ktla
 
+import io.github.l2hyunwoo.ktla.internal.CodeRun
 import io.github.l2hyunwoo.ktla.internal.Exploration
-import io.github.l2hyunwoo.ktla.internal.runCode
 
 /**
  * Describes a system by its [initial] states and by everything that can happen to them.
@@ -28,10 +28,10 @@ public class Spec<S : Any> internal constructor(
     /**
      * Does [check], then drives real code through every transition of the spec and compares the states.
      *
-     * [create] makes new code in the initial state, once for each transition and once for the initial state alone.
-     * [observe] reads the state that the code shows. Make new objects each time and do not share a coroutine scope that the code
-     * cancels, because what one run leaves behind can hide a bug in the next. Only what the spec allows is tried. To check that the code refuses
-     * something, add an action that keeps the state.
+     * [create] makes new code in the initial state for each run. A run takes the shortest way to a transition, and checks every
+     * transition on the way. [observe] reads the state that the code shows. Make new objects
+     * each time and do not share a coroutine scope that the code cancels, because what one run leaves behind can hide a bug in the
+     * next. Only what the spec allows is tried. To check that the code refuses something, add an action that keeps the state.
      *
      * [observe] may suspend. While it does, other coroutines run and can change the code, so read all values after the last
      * suspension, or the result can mix two moments. If it never returns, the check never ends: `runTest` fails after its timeout.
@@ -46,7 +46,7 @@ public class Spec<S : Any> internal constructor(
     ): CheckResult {
         val exploration = Exploration(initial, definition, maxStates)
         val result = exploration.run()
-        exploration.runCode(create, observe, CodeDriver<C>().apply(drive).apply { closed = true })
+        CodeRun(exploration, create, observe, CodeDriver<C>().apply(drive).apply { closed = true }).run()
         return result
     }
 }
