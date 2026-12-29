@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.plus
 
 import java.io.File
@@ -11,8 +14,7 @@ class Graphs(private val name: String, private val spec: String = name, private 
         if (jar.isEmpty() || name == "QueueOldTlc") File(folder, "recorded") else runTlc(File(jar))
     }
 
-    fun <S : Any> read(config: File = File(folder, "${this.config}.cfg"), toState: (Map<String, Any>) -> S): TlcGraph<S> =
-        readTlcGraph(File(files, "$name.dot"), File(files, "$name.log"), config, toState)
+    fun <S : Any> read(config: File = File(folder, "${this.config}.cfg"), toState: (Map<String, Any>) -> S): TlcGraph<S> = readTlcGraph(File(files, "$name.dot"), File(files, "$name.log"), config, toState)
 
     private fun runTlc(jar: File): File {
         val out = Files.createTempDirectory("tlc").toFile()

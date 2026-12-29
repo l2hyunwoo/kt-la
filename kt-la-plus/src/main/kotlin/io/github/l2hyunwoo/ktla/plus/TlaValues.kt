@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.plus
 
 /** Reads values as TLC prints them. */
@@ -34,7 +37,9 @@ internal class TlaValues(private val text: String) {
 
     private fun name(word: String): Any = when (word) {
         "TRUE" -> true
+
         "FALSE" -> false
+
         else -> word.toIntOrNull()?.let { if (take("..")) (it..word().toInt()).toSet() else it }
             ?: ModelValue(word.also { require(it.first().isLetter() || it.first() == '_') { failure("a value") } })
     }

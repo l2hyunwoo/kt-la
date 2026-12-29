@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.plus
 
 import io.github.l2hyunwoo.ktla.Spec
@@ -31,7 +34,7 @@ public fun <S : Any> readTlcGraph(dot: File, output: File, config: File, toState
     val run = TlcRun(output)
     val graph = DotGraph(dot)
     val left = run.transitions - graph.edges.size
-    require(graph.states.size == run.states && (left == 0 || left > 0 && settings.hasConstraint)) {
+    require(graph.states.size == run.states && (left == 0 || (left > 0 && settings.hasConstraint))) {
         "$dot has ${graph.states.size} states and ${graph.edges.size} transitions, but $output says ${run.states} and ${run.transitions}. " +
             "Use the files of one run, and -dump dot,actionlabels without other options."
     }

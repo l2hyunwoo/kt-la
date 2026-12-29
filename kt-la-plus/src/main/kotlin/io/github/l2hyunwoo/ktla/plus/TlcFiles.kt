@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.plus
 
 import java.io.File
@@ -47,15 +50,20 @@ internal class TlcConfig(file: File) {
             while (at < text.length) {
                 when {
                     text.startsWith("(*", at) -> { depth++; at += 2; append(' ') }
+
                     depth > 0 && text.startsWith("*)", at) -> { depth--; at += 2 }
+
                     depth > 0 -> at++
+
                     text.startsWith("\\*", at) -> while (at < text.length && text[at] !in "\r\n") at++
+
                     text[at] == '"' -> {
                         at++
                         while (at < text.length && text[at] != '"') at += if (text[at] == '\\') 2 else 1
                         at++
                         append(' ')
                     }
+
                     else -> append(text[at++])
                 }
             }

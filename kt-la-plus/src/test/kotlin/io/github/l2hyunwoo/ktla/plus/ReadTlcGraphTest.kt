@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.plus
 
 import java.io.File
@@ -8,8 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 class ReadTlcGraphTest {
-    private fun refusal(graphs: Graphs, toState: (Map<String, Any>) -> Any = { it }) =
-        assertFailsWith<IllegalArgumentException> { graphs.read(toState = toState) }.message!!
+    private fun refusal(graphs: Graphs, toState: (Map<String, Any>) -> Any = { it }) = assertFailsWith<IllegalArgumentException> { graphs.read(toState = toState) }.message!!
 
     @Test
     fun readsEveryKindOfValue() {
@@ -159,7 +161,9 @@ class ReadTlcGraphTest {
             "(* SYMMETRY\nVIEW *) SPECIFICATION Spec \\* ALIAS\n",
             "SPECIFICATION Spec (* a (* b *) SYMMETRY S *)",
             "CONSTANT C = \"VIEW SYMMETRY \\\" ALIAS\"",
-        )) withFile(config) { assertEquals(10, Graphs("Small").read(it) { state -> state }.spec.check().states) }
+        )) {
+            withFile(config) { assertEquals(10, Graphs("Small").read(it) { state -> state }.spec.check().states) }
+        }
         for (config in listOf(
             "\\* see (* this\nSYMMETRY S\n\\* end *)",
             "(* a (* b *) \\* *) SYMMETRY S",
@@ -167,15 +171,16 @@ class ReadTlcGraphTest {
             "SPECIFICATION Spec\r\nSYMMETRY\r\nS",
             "SYMMETRY(* why *)S",
             "\\* old Mac\rSYMMETRY S",
-        )) withFile(config) { file ->
-            assertContains(assertFailsWith<IllegalArgumentException>(config) { Graphs("Small").read(file) { it } }.message!!, "Remove SYMMETRY")
+        )) {
+            withFile(config) { file ->
+                assertContains(assertFailsWith<IllegalArgumentException>(config) { Graphs("Small").read(file) { it } }.message!!, "Remove SYMMETRY")
+            }
         }
     }
 
     private val recorded = File("src/test/tlc/recorded")
 
-    private fun refusalOf(output: String = File(recorded, "Small.log").readText(), dot: String = File(recorded, "Small.dot").readText()) =
-        withFile(output) { log -> withFile(dot) { assertFailsWith<IllegalArgumentException> { readTlcGraph(it, log, File("src/test/tlc/Small.cfg")) { state -> state } } } }.message!!
+    private fun refusalOf(output: String = File(recorded, "Small.log").readText(), dot: String = File(recorded, "Small.dot").readText()) = withFile(output) { log -> withFile(dot) { assertFailsWith<IllegalArgumentException> { readTlcGraph(it, log, File("src/test/tlc/Small.cfg")) { state -> state } } } }.message!!
 
     @Test
     fun refusesARunThatWentOnAfterAnError() {

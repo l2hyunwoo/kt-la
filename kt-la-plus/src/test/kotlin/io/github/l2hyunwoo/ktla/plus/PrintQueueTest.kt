@@ -1,3 +1,6 @@
+// Copyright 2026 HyunWoo Lee
+// SPDX-License-Identifier: Apache-2.0
+
 package io.github.l2hyunwoo.ktla.plus
 
 import io.github.l2hyunwoo.ktla.SpecError
@@ -47,12 +50,14 @@ class PrintQueueTest {
     }
 
     private suspend fun check(create: () -> PrintQueue) = graph.spec.checkCode(create = { create() }, observe = { it.state() }) {
-        for (action in graph.actions) on(action.label) { queue ->
-            when (action.name) {
-                "Send" -> queue.send("${action.arguments[0]}", action.arguments[1] as Int)
-                "Cancel", "CancelLate" -> queue.cancel("${action.arguments[0]}")
-                "PrintOldest" -> queue.print()
-                else -> error("There is no code for $action")
+        for (action in graph.actions) {
+            on(action.label) { queue ->
+                when (action.name) {
+                    "Send" -> queue.send("${action.arguments[0]}", action.arguments[1] as Int)
+                    "Cancel", "CancelLate" -> queue.cancel("${action.arguments[0]}")
+                    "PrintOldest" -> queue.print()
+                    else -> error("There is no code for $action")
+                }
             }
         }
     }
