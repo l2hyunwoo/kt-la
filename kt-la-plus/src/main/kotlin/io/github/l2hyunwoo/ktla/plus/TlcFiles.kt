@@ -30,7 +30,7 @@ internal class TlcRun(output: File) {
 }
 
 internal class TlcConfig(file: File) {
-    private val words = withoutComments(file.readText()).split(Regex("""\s+"""))
+    private val words = Regex("[A-Za-z0-9_]+").findAll(withoutComments(file.readText())).map { it.value }.toSet()
     val hasConstraint = words.any { it in setOf("CONSTRAINT", "CONSTRAINTS", "ACTION_CONSTRAINT", "ACTION_CONSTRAINTS") }
 
     init {

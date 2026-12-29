@@ -138,6 +138,22 @@ class ReadTlcGraphTest {
     }
 
     @Test
+    fun recognizesConfigKeywordsAfterPunctuation() {
+        for (word in listOf("VIEW", "SYMMETRY", "ALIAS")) {
+            withFile("CONSTANT Users = {ann, bob}$word Owners") { file ->
+                val error = assertFailsWith<IllegalArgumentException> { Graphs("QueueView", "Queue").read(file) { it } }
+                assertContains(error.message!!, "Remove $word")
+            }
+        }
+        withFile("CONSTANT Users = {ann, bob}CONSTRAINT Near") { file ->
+            assertEquals(true, TlcConfig(file).hasConstraint)
+        }
+        withFile("CONSTANT Users = {VIEW2, PREVIEW, MY_ALIAS, SYMMETRY_X, CONSTRAINT2}") { file ->
+            assertEquals(false, TlcConfig(file).hasConstraint)
+        }
+    }
+
+    @Test
     fun findsWordsOnlyOutsideOfComments() {
         for (config in listOf(
             "(* SYMMETRY\nVIEW *) SPECIFICATION Spec \\* ALIAS\n",
