@@ -8,6 +8,7 @@
 // Library unique name: <io.github.l2hyunwoo:kt-la>
 final class <#A: kotlin/Any> io.github.l2hyunwoo.ktla/Spec { // io.github.l2hyunwoo.ktla/Spec|null[0]
     final fun check(kotlin/Int = ...): io.github.l2hyunwoo.ktla/CheckResult // io.github.l2hyunwoo.ktla/Spec.check|check(kotlin.Int){}[0]
+    final suspend fun <#A1: kotlin/Any?> checkCode(kotlin.coroutines/SuspendFunction0<#A1>, kotlin.coroutines/SuspendFunction1<#A1, #A>, kotlin.coroutines/SuspendFunction1<#A1, kotlin/Unit>, kotlin/Boolean = ..., kotlin/Int = ..., kotlin/Function1<io.github.l2hyunwoo.ktla/CodeDriver<#A1>, kotlin/Unit>): io.github.l2hyunwoo.ktla/CheckResult // io.github.l2hyunwoo.ktla/Spec.checkCode|checkCode(kotlin.coroutines.SuspendFunction0<0:0>;kotlin.coroutines.SuspendFunction1<0:0,1:0>;kotlin.coroutines.SuspendFunction1<0:0,kotlin.Unit>;kotlin.Boolean;kotlin.Int;kotlin.Function1<io.github.l2hyunwoo.ktla.CodeDriver<0:0>,kotlin.Unit>){0§<kotlin.Any?>}[0]
     final suspend fun <#A1: kotlin/Any?> checkCode(kotlin.coroutines/SuspendFunction0<#A1>, kotlin.coroutines/SuspendFunction1<#A1, #A>, kotlin/Int = ..., kotlin/Function1<io.github.l2hyunwoo.ktla/CodeDriver<#A1>, kotlin/Unit>): io.github.l2hyunwoo.ktla/CheckResult // io.github.l2hyunwoo.ktla/Spec.checkCode|checkCode(kotlin.coroutines.SuspendFunction0<0:0>;kotlin.coroutines.SuspendFunction1<0:0,1:0>;kotlin.Int;kotlin.Function1<io.github.l2hyunwoo.ktla.CodeDriver<0:0>,kotlin.Unit>){0§<kotlin.Any?>}[0]
 }
 

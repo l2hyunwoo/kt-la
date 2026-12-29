@@ -1,22 +1,29 @@
 package io.github.l2hyunwoo.ktla.internal
 
 import io.github.l2hyunwoo.ktla.CodeDriver
+import kotlin.coroutines.Continuation
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
 import kotlin.coroutines.cancellation.CancellationException
+import kotlin.coroutines.intrinsics.intercepted
+import kotlin.coroutines.intrinsics.startCoroutineUninterceptedOrReturn
+import kotlin.coroutines.intrinsics.suspendCoroutineUninterceptedOrReturn
 
 /** Takes real code through every transition of the spec, and compares the state at every step. */
 internal class CodeRun<S : Any, C>(
     private val exploration: Exploration<S>,
     private val create: suspend () -> C,
     private val observe: suspend (C) -> S,
+    private val close: suspend (C) -> Unit,
     private val driver: CodeDriver<C>,
 ) {
     private val visits get() = exploration.visits
     private val start get() = visits.first()
 
-    suspend fun run() {
+    suspend fun run(fewStarts: Boolean) {
         exploration.requireDriver(driver)
-        runShortestWays()
-        runWalk()
+        if (!fewStarts) runShortestWays()
+        runWalk(isShortestWayChecked = !fewStarts)
         exploration.requireStatesUnchanged()
     }
 
@@ -47,28 +54,28 @@ internal class CodeRun<S : Any, C>(
     }
 
     /** Goes from transition to transition with the same code, which finds what the code still keeps from earlier steps. */
-    private suspend fun runWalk() {
+    private suspend fun runWalk(isShortestWayChecked: Boolean) {
         val walk = Walk(visits)
-        var next = walk.start() ?: return
+        var next = walk.start() ?: if (isShortestWayChecked) return else emptyList()
         while (true) {
             val difference = runNew(keeps = 1_000) { code ->
                 take(code, next)
                 while (true) take(code, walk.goOn() ?: break)
             }
-            if (difference != null) fail(shortened(difference), needsEarlierSteps = difference.isInStep && difference.way.size > 1)
+            if (difference != null) fail(shortened(difference, tooFew = if (isShortestWayChecked) 1 else 0), needsEarlierSteps = isShortestWayChecked && difference.isInStep && difference.way.size > 1)
             next = walk.start() ?: return
         }
     }
 
-    /** Finds how many of the last steps are enough to fail after the shortest way to them. One is not: [runShortestWays] took it. */
-    private suspend fun shortened(difference: Difference<S>): Difference<S> {
+    /** Finds how many of the last steps are enough to fail after the shortest way to them. [tooFew] is known not to be enough. */
+    private suspend fun shortened(difference: Difference<S>, tooFew: Int): Difference<S> {
         if (!difference.isInStep) return difference
         val way = difference.way
         var shortest = difference
-        var low = 1
+        var low = tooFew
         var high = way.size
         while (high - low > 1) {
-            val size = if (high == way.size) minOf(low * 2, high - 1) else (low + high) / 2
+            val size = if (high == way.size) minOf(maxOf(low * 2, 1), high - 1) else (low + high) / 2
             val from = way.size - size
             val again = runAgain(way[from - 1].to.way() + way.drop(from))
             if (again == null) low = size else high = size
@@ -79,23 +86,31 @@ internal class CodeRun<S : Any, C>(
 
     private suspend fun runAlong(way: List<Step<S>>): Difference<S>? = runNew { code -> take(code, way) }
 
-    /** Ignores that new code cannot be made: the failure before may have left something open, and says more. */
+    /** Ignores that new code cannot be made or closed: the failure before may have left something open, and says more. */
     private suspend fun runAgain(way: List<Step<S>>): Difference<S>? =
-        runNew { code -> take(code, way) }?.takeIf { it.isInStep }
+        runNew(ignoresClose = true) { code -> take(code, way) }?.takeIf { it.isInStep }
 
-    private suspend fun runNew(keeps: Int = Int.MAX_VALUE, steps: suspend Run.(C) -> Unit): Difference<S>? {
+    private suspend fun runNew(keeps: Int = Int.MAX_VALUE, ignoresClose: Boolean = false, steps: suspend Run.(C) -> Unit): Difference<S>? {
         val run = Run(keeps)
         val code = try {
             run.call("create") { create() }
         } catch (_: Differs) {
             return run.difference
         }
-        try {
+        val failure = try {
             run.compare(code)
             run.steps(code)
-        } catch (_: Differs) {
-            // The run keeps it.
+            null
+        } catch (error: Throwable) {
+            error
         }
+        try {
+            run.call("close") { if (failure is CancellationException) closeAfterCancellation(code) else close(code) }
+        } catch (error: Throwable) {
+            // The first failure says more.
+            if (failure == null && !ignoresClose && error !is Differs) throw error
+        }
+        if (failure != null && failure !is Differs) throw failure
         return run.difference
     }
 
@@ -138,6 +153,12 @@ internal class CodeRun<S : Any, C>(
             if (difference == null) difference = Difference(way.toList(), leftOut, code, isInStep)
             throw Differs()
         }
+    }
+
+    /** The job of the caller is cancelled and would stop [close] at its first suspension, so this runs without it. */
+    private suspend fun closeAfterCancellation(code: C): Unit = suspendCoroutineUninterceptedOrReturn { caller ->
+        val dispatcher = caller.context[ContinuationInterceptor] ?: EmptyCoroutineContext
+        suspend { close(code) }.startCoroutineUninterceptedOrReturn(Continuation(dispatcher) { caller.intercepted().resumeWith(it) })
     }
 
     private fun fail(difference: Difference<S>, needsEarlierSteps: Boolean = false): Nothing = exploration.report.stop(

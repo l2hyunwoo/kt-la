@@ -13,7 +13,9 @@ public final class io/github/l2hyunwoo/ktla/Spec {
 	public final fun check (I)Lio/github/l2hyunwoo/ktla/CheckResult;
 	public static synthetic fun check$default (Lio/github/l2hyunwoo/ktla/Spec;IILjava/lang/Object;)Lio/github/l2hyunwoo/ktla/CheckResult;
 	public final fun checkCode (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public final fun checkCode (Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun checkCode$default (Lio/github/l2hyunwoo/ktla/Spec;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;ILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static synthetic fun checkCode$default (Lio/github/l2hyunwoo/ktla/Spec;Lkotlin/jvm/functions/Function1;Lkotlin/jvm/functions/Function2;Lkotlin/jvm/functions/Function2;ZILkotlin/jvm/functions/Function1;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 }
 
 public final class io/github/l2hyunwoo/ktla/SpecBuilder {
